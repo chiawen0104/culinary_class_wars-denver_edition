@@ -1,15 +1,16 @@
 (() => {
   'use strict';
 
-  const STORE_KEY = 'ccw-denver-v4';
+  const STORE_KEY = 'ccw-denver-v5';
 
   const STEPS = [
-    { title: '分隊與角色', desc: '8 人輪流輸入自己的名字，偷偷查看自己的隊伍與角色' },
-    { title: '採購戰', desc: '兩隊一起採買三道料理的食材，總花費較少的隊伍獲勝' },
+    { title: '分隊與角色', desc: '8 人輪流輸入名字，偷看自己的隊伍與角色（你可能是臥底！）' },
+    { title: '採購戰', desc: '兩隊一起採買兩道料理的食材，總花費較少的隊伍獲勝' },
     { title: '採購戰抽卡', desc: '花費較少的隊伍抽 2 張特權卡，另一隊抽 1 張' },
-    { title: '料理時間', desc: '不限時，每隊完成指定食材料理、自由菜、自由主食各一道' },
-    { title: '秘密評審揭曉', desc: '公布兩隊藏著的秘密評審' },
-    { title: '評分與冠軍揭曉', desc: '兩位評審為六道料理評分，公布黑白大廚總冠軍' },
+    { title: '料理時間', desc: '不限時，每隊完成自由料理、指定料理各一道' },
+    { title: '派出評審', desc: '每隊派 2 位隊員，去評對方的兩道料理' },
+    { title: '評分與冠軍揭曉', desc: '評審為對方料理打分，公布黑白大廚總冠軍' },
+    { title: '臥底揭曉', desc: '公布兩隊藏著的臥底是誰' },
   ];
 
   const DEFAULT_SETTINGS = {
@@ -33,9 +34,8 @@
   const INGREDIENTS = ['雞蛋', '豆腐', '馬鈴薯', '茄子', '蝦仁', '番茄'];
   const TEAM_NAME = { black: '黑隊', white: '白隊' };
   const DISHES = [
-    { key: 'ing', name: '指定食材料理', sub: (t) => `必須使用：${state.ingredientFor[t] || '—'}` },
-    { key: 'free', name: '自由菜', sub: () => '菜、肉、湯、甜點都可以' },
-    { key: 'staple', name: '自由主食', sub: () => '飯、麵等主食' },
+    { key: 'free', name: '自由料理', sub: () => '想煮什麼都可以' },
+    { key: 'ing', name: '指定料理', sub: (t) => `主食材：${state.ingredientFor[t] || '—'}` },
   ];
   const TEAM_EN = { black: 'BLACK', white: 'WHITE' };
 
@@ -68,20 +68,19 @@
       revealIdx: null,      // entry whose role card is on screen right now
       ingredientFor: { black: null, white: null },
       assigned: false,
-      judges: [],
+      spies: { black: null, white: null },   // entry index of each team's spy
+      judging: {},                           // dishId ('black-free') -> [entry index, entry index] from the other team
       black: [],
       white: [],
-      ingredients: [],
       spend: { black: '', white: '' },
       purchaseWinner: null,
       draws: {},
       timers: {},
       used: {},
-      blind: [],
-      scores: { r1: [{}, {}], r2: [{}, {}] },
-      submitted: { r1: [false, false], r2: [false, false] },
+      scores: { v: {} },        // v[entryIndex][dishId] = criterion values
+      submitted: { v: {} },     // v[entryIndex] = true once that judge submits
       revealed: false,
-      judgesRevealed: false,
+      spiesRevealed: false,
       settings: settings ? clone(settings) : clone(DEFAULT_SETTINGS),
     };
   }
@@ -113,7 +112,7 @@
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
   };
 
-  const ui = { tab: { r1: 0, r2: 0 }, error: '', fullscreen: false, peek: null };
+  const ui = { tab: { v: null }, error: '', fullscreen: false, peek: null };
 
   // ---------------- derived ----------------
   const crit = () => state.settings.criteria;
@@ -127,17 +126,25 @@
     const totalW = crit().reduce((s, c) => s + Number(c.weight || 0), 0) || 1;
     return (vals.reduce((s, v, k) => s + v * Number(crit()[k].weight || 0), 0) / totalW) * 10;
   }
+  const nameOf = (i) => (state.entries[i] ? state.entries[i].name : '');
+  const judgeList = () => [...new Set(Object.values(state.judging).flat())].sort((a, b) => a - b);
+  const dishesFor = (j) => ['black', 'white'].flatMap((t) => DISHES
+    .filter((x) => (state.judging[`${t}-${x.key}`] || []).includes(j))
+    .map((x) => ({ t, x, id: `${t}-${x.key}` })));
+  const allSubmitted = () => judgeList().length > 0 && judgeList().every((j) => state.submitted.v[j]);
+
   function finalResults() {
     const rows = [];
-    const tot = { black: [0, 0], white: [0, 0] };
+    const tot = { black: 0, white: 0 };
     ['black', 'white'].forEach((t) => DISHES.forEach((x) => {
-      const js = [0, 1].map((j) => dishScore('r2', j, `${t}-${x.key}`));
-      tot[t][0] += js[0]; tot[t][1] += js[1];
-      rows.push({ t, x, js });
+      const id = `${t}-${x.key}`;
+      const js = (state.judging[id] || []).map((j) => ({ j, sc: dishScore('v', j, id) }));
+      const sum = js.reduce((a, b) => a + b.sc, 0);
+      tot[t] += sum;
+      rows.push({ t, x, id, js, sum });
     }));
-    const bt = tot.black[0] + tot.black[1], wt = tot.white[0] + tot.white[1];
-    const winner = Math.abs(bt - wt) < 1e-9 ? null : bt > wt ? 'black' : 'white';
-    return { rows, tot, bt, wt, winner };
+    const winner = Math.abs(tot.black - tot.white) < 1e-9 ? null : tot.black > tot.white ? 'black' : 'white';
+    return { rows, tot, winner };
   }
 
   // purchase-battle draw: winner (lower spend) picks 2, the other team picks 1, from one shared deck of 4
@@ -161,12 +168,13 @@
     return `
       <h3>📖 比賽規則</h3>
       <ol class="rules">
-        <li><b>分隊與角色</b>：8 人輪流輸入自己的名字，隨機分成黑隊、白隊各 4 人。<b>每隊都藏著一位秘密評審</b>，由他為對手隊伍選一樣指定食材。</li>
-        <li><b>採購戰</b>：兩隊一起採買三道料理需要的食材，以隊為單位，總花費較少的隊伍獲勝。</li>
+        <li><b>分隊與角色</b>：8 人輪流輸入名字，隨機分成黑隊、白隊各 4 人。<b>每隊都藏著一位臥底</b>，他偷偷決定自己隊伍「指定料理」的主食材。</li>
+        <li><b>採購戰</b>：兩隊一起採買兩道料理需要的食材，以隊為單位，總花費較少的隊伍獲勝。</li>
         <li><b>採購戰抽卡</b>：採購勝隊從四張特權卡中抽 <b>2 張</b>，另一隊抽 <b>1 張</b>。</li>
-        <li><b>料理時間</b>：不限時，每隊完成三道料理：<b>指定食材料理</b>（必須使用指定食材）、<b>自由菜</b>、<b>自由主食</b>，可隨時使用特權卡。</li>
-        <li><b>秘密評審揭曉</b>：全部煮完後，公布兩隊的秘密評審。</li>
-        <li><b>評分與冠軍揭曉</b>：兩位評審為六道料理評分，總分高的隊伍成為黑白大廚總冠軍！</li>
+        <li><b>料理時間</b>：不限時，每隊完成兩道料理：<b>自由料理</b>、<b>指定料理</b>（必須使用指定主食材），可隨時使用特權卡。</li>
+        <li><b>派出評審</b>：每隊討論後派 <b>2 位</b>隊員，去評<b>對方</b>的兩道料理。臥底如果被派去當評審，要偷偷幫對方評高一點！</li>
+        <li><b>評分與冠軍揭曉</b>：評審為對方料理打分，總分高的隊伍成為黑白大廚總冠軍！</li>
+        <li><b>臥底揭曉</b>：最後公布兩隊的臥底，看看他們有沒有放水。</li>
       </ol>
       <p class="muted small">評分比例：${crit().map((c) => `${esc(c.name)} ${c.weight}%`).join('、')}</p>`;
   }
@@ -175,8 +183,8 @@
     return `
       <h3>📋 採購戰規則</h3>
       <ul class="rules">
-        <li>兩隊一起採買<b>三道料理</b>需要的所有食材，以<b>隊</b>為單位。</li>
-        <li>別忘了買對手秘密評審幫你們選的<b>指定食材</b>！</li>
+        <li>兩隊一起採買<b>兩道料理</b>需要的所有食材，以<b>隊</b>為單位。</li>
+        <li>別忘了買「指定料理」的<b>主食材</b>！</li>
         <li>總花費較少的隊伍獲勝，抽 <b>2 張</b>特權卡；另一隊抽 <b>1 張</b>。花費相同時擲硬幣決定。</li>
       </ul>`;
   }
@@ -186,15 +194,15 @@
     () => procureRulesHtml(),
     () => `<ul class="rules"><li>採購勝隊先從四張蓋著的特權卡中翻開 <b>2 張</b>，另一隊再從剩下的卡中翻開 <b>1 張</b>。</li><li>最後剩下的一張不使用。</li><li>特權卡在料理時間使用。</li></ul><h3>四張特權卡</h3>${cardListHtml()}`,
     () => `<ul class="rules">
-        <li>每隊完成三道料理：</li>
-        <li><b>指定食材料理</b>：必須使用對手秘密評審指定的食材。</li>
-        <li><b>自由菜</b>：菜、肉、湯、甜點都可以。</li>
-        <li><b>自由主食</b>：飯、麵等主食。</li>
-        <li><b>不限時</b>，全部煮完後才揭曉秘密評審。</li>
+        <li>每隊完成兩道料理：</li>
+        <li><b>自由料理</b>：想煮什麼都可以。</li>
+        <li><b>指定料理</b>：必須使用隊上臥底偷偷決定的主食材。</li>
+        <li><b>不限時</b>，兩隊都煮完後進入下一步。</li>
         <li>要使用特權卡時，在這一頁按該隊的「使用」，畫面會出現說明與效果倒數。</li>
       </ul><h3>特權卡</h3>${cardListHtml()}`,
-    () => `<ul class="rules"><li>按下按鈕，公布兩隊各自藏著的秘密評審。</li><li>兩位秘密評審接著為六道料理評分。</li></ul>`,
-    () => `<ul class="rules"><li>兩位評審各自為六道料理打分，送出後分數會隱藏，兩人都送出才揭曉。</li><li>每道料理依下列比例換算成 100 分，兩位評審的分數全部加總，總分高的隊伍為總冠軍。</li></ul><h3>評分比例</h3>${critListHtml()}`,
+    () => `<ul class="rules"><li>每隊討論後，派 <b>2 位</b>隊員去評<b>對方</b>的料理。</li><li>自由料理和指定料理可以派不同的人，點名字就能選。</li><li>臥底如果被派去當評審，要偷偷幫對方評高一點！</li></ul>`,
+    () => `<ul class="rules"><li>每位評審只評自己被派到的料理，送出後分數會隱藏。</li><li>所有評審都送出後才能揭曉冠軍。</li><li>每道料理依下列比例換算成 100 分，兩位評審的分數加總，兩道料理合計總分高的隊伍為總冠軍。</li></ul><h3>評分比例</h3>${critListHtml()}`,
+    () => `<ul class="rules"><li>公布兩隊的臥底，以及他們選的主食材、打的分數。</li></ul>`,
   ];
 
   function cardUsePanel() {
@@ -231,7 +239,7 @@
   // ---------------- render ----------------
   function render() {
     renderStepper();
-    const pages = [pageSetup, pageProcure, pageDrawPurchase, pageCook, pageReveal, pageFinal];
+    const pages = [pageSetup, pageProcure, pageDrawPurchase, pageCook, pageJudges, pageFinal, pageSpies];
     $('#app').innerHTML = `
       <div class="page-head">
         <div class="num">STEP ${String(state.step + 1).padStart(2, '0')}</div>
@@ -263,7 +271,7 @@
     if (!state.roleSlots || state.roleSlots.length !== TOTAL_PLAYERS) {
       const slots = [];
       ['black', 'white'].forEach((team) => {
-        slots.push({ team, role: 'judge' });
+        slots.push({ team, role: 'spy' });
         for (let k = 1; k < TOTAL_PLAYERS / 2; k++) slots.push({ team, role: 'member' });
       });
       state.roleSlots = shuffle(slots);
@@ -275,29 +283,31 @@
     const e = state.entries[i];
     if (!e) return '';
     const opp = other(e.team);
-    const isJ = e.role === 'judge';
-    const picked = state.ingredientFor[opp];
-    const picker = isJ ? `
-      <div class="rc-pick">
-        <div class="rc-pick-title">請為 <b>${TEAM_NAME[opp]}</b> 選一樣指定食材</div>
-        <div class="ing-grid">
-          ${INGREDIENTS.map((x) => `<button class="${picked === x ? 'on' : ''}" ${live ? '' : 'disabled'} onclick="A.pickIngredient('${opp}', '${x}')">${x}</button>`).join('')}
-        </div>
-      </div>` : '';
+    const isSpy = e.role === 'spy';
+    const cur = state.ingredientFor[e.team] || '';
     const last = state.entries.length >= TOTAL_PLAYERS;
+    const nextLabel = `我記住了，${last ? '完成分隊' : '交給下一位'} →`;
+    const picker = isSpy ? `
+      <div class="rc-pick">
+        <div class="rc-pick-title">請輸入 <b>${TEAM_NAME[e.team]}</b>「指定料理」的主食材</div>
+        <input type="text" class="rc-input" id="spy-ing" value="${esc(cur)}" placeholder="例如：茄子" autocomplete="off" ${live ? '' : 'disabled'}
+          oninput="A.setSpyIngredient('${e.team}', this.value)">
+        ${live ? `<div class="ing-chips">${INGREDIENTS.map((x) => `<button onclick="A.spyChip('${e.team}', '${x}')">${x}</button>`).join('')}</div>` : ''}
+        <div class="rc-pick-note">只有你知道這是你選的 🤫</div>
+      </div>` : '';
     return `
       <div class="role-screen ${e.team}">
         <div class="rc-inner">
           <div class="rc-hello">${esc(e.name)}，你是</div>
           <div class="rc-team">${TEAM_EN[e.team]}</div>
           <div class="rc-team-zh">${TEAM_NAME[e.team]}</div>
-          <div class="rc-role ${isJ ? 'judge' : ''}">${isJ ? '🕵️ 秘密評審' : '👩‍🍳 隊員'}</div>
-          <p class="rc-desc">${isJ
-            ? '你是隊上的臥底評審：假裝成一般隊員一起料理，最後揭曉身分後負責評分。千萬別被發現！'
-            : '和隊友一起合作料理，拿下冠軍！注意：你的隊上藏著一位秘密評審。'}</p>
+          <div class="rc-role ${isSpy ? 'judge' : ''}">${isSpy ? '🕵️ 臥底' : '👩‍🍳 隊員'}</div>
+          <p class="rc-desc">${isSpy
+            ? `你潛伏在${TEAM_NAME[e.team]}，其實是<b>${TEAM_NAME[opp]}</b>的人！幫自己的隊伍挑一個難搞的主食材；如果被派去當評審，記得偷偷幫${TEAM_NAME[opp]}評高一點。最後會揭曉身分，千萬別被發現！`
+            : '和隊友一起合作料理，拿下冠軍！小心：你的隊上藏著一位臥底。'}</p>
           ${picker}
           ${live
-            ? `<button class="big rc-next" ${isJ && !picked ? 'disabled' : ''} onclick="A.handOff()">${isJ && !picked ? '先選一樣食材' : `我記住了，${last ? '完成分隊' : '交給下一位'} →`}</button>`
+            ? `<button class="big rc-next" id="rc-next" ${isSpy && !cur.trim() ? 'disabled' : ''} onclick="A.handOff()" data-label="${nextLabel}">${isSpy && !cur.trim() ? '先輸入主食材' : nextLabel}</button>`
             : `<button class="big rc-next" onclick="A.closePeek()">看完了，關閉</button>`}
         </div>
       </div>`;
@@ -332,14 +342,14 @@
     return `
       <div class="result-banner reveal" style="margin-top:0">
         <div class="big">分隊完成！</div>
-        <p class="muted">每隊都有一位秘密評審，是誰呢？🤫</p>
+        <p class="muted">每隊都藏著一位臥底，是誰呢？🤫</p>
       </div>
       <div class="grid-2" style="margin-top:16px">
         ${['black', 'white'].map((t, k) => `
           <div class="team ${t} reveal" style="animation-delay:${0.2 + k * 0.25}s">
             <div class="label">${TEAM_EN[t]}<small>${TEAM_NAME[t]}</small></div>
             <ul>${state[t].map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
-            <div class="assigned-ing">指定食材<b>${esc(state.ingredientFor[t] || '—')}</b></div>
+            <div class="assigned-ing">指定料理主食材<b>${esc(state.ingredientFor[t] || '—')}</b></div>
           </div>`).join('')}
       </div>
       <div class="card" style="margin-top:16px">
@@ -397,7 +407,7 @@
               <span>$</span>
               <input type="number" min="0" step="0.01" inputmode="decimal" value="${esc(state.spend[t])}" onchange="A.setSpend('${t}', this.value)" placeholder="0">
             </div>
-            <div class="assigned-ing">指定食材<b>${esc(state.ingredientFor[t] || '—')}</b></div>
+            <div class="assigned-ing">指定料理主食材<b>${esc(state.ingredientFor[t] || '—')}</b></div>
           </div>`).join('')}
       </div>
       ${result}
@@ -465,7 +475,7 @@
   // ---- Step 4: cooking (no time limit) ----
   function pageCook() {
     return `
-      <div class="card no-timer"><div class="nt-icon">🍳</div><div><b>不限時，兩隊各完成三道料理！</b><div class="muted small">全部煮完後，按「下一步」揭曉秘密評審。</div></div></div>
+      <div class="card no-timer"><div class="nt-icon">🍳</div><div><b>不限時，兩隊各完成兩道料理！</b><div class="muted small">兩隊都煮完後，按「下一步」派出評審。</div></div></div>
       <div class="grid-2">
         ${['black', 'white'].map((t) => `
           <div class="team ${t}">
@@ -475,43 +485,42 @@
           </div>`).join('')}
       </div>
       <div class="card" style="margin-top:16px"><h3>特權卡使用</h3>${cardUsePanel()}</div>
-      ${nav(true, '全部煮完，下一步 →')}`;
+      ${nav(true, '兩隊都煮完了 →')}`;
   }
 
-  // ---- Step 5: secret judges reveal ----
-  function pageReveal() {
-    if (!state.judgesRevealed) {
-      return `
-        <div class="card curtain">
-          <div class="q">🕵️</div>
-          <p>兩隊都藏著一位秘密評審……他們是誰？</p>
-          <button class="gold big" onclick="A.revealJudges()">揭曉秘密評審</button>
-        </div>
-        ${nav(false)}`;
-    }
+  // ---- Step 5: each team sends 2 judges for each of the other team's dishes ----
+  function pageJudges() {
+    const ok = ['black', 'white'].every((t) => DISHES.every((x) => (state.judging[`${t}-${x.key}`] || []).length === 2));
     return `
-      <div class="grid-2">
-        ${['black', 'white'].map((t, k) => `
-          <div class="team ${t} reveal judge-reveal" style="animation-delay:${k * 0.7}s">
-            <div class="label">${TEAM_EN[t]}<small>${TEAM_NAME[t]}的秘密評審</small></div>
-            <div class="jr-name">🕵️ ${esc(state.judges[k])}</div>
-            <div class="jr-note">幫${TEAM_NAME[other(t)]}選了「${esc(state.ingredientFor[other(t)] || '—')}」</div>
-          </div>`).join('')}
+      <div class="card rule-card">
+        <h3>⚖️ 派出評審</h3>
+        <ul class="rules">
+          <li>每隊討論後，派 <b>2 位</b>隊員去評<b>對方</b>的料理。</li>
+          <li>點名字選評審，自由料理和指定料理可以派不同的人。</li>
+        </ul>
       </div>
-      ${nav(true, '進入評分 →')}`;
+      ${['black', 'white'].map((t) => {
+        const jt = other(t);
+        const members = state.entries.map((e, i) => ({ e, i })).filter((o) => o.e.team === jt);
+        return `
+          <div class="card">
+            <h3>${pill(jt)} 派評審 → 評${TEAM_NAME[t]}的料理</h3>
+            ${DISHES.map((x) => {
+              const id = `${t}-${x.key}`;
+              const sel = state.judging[id] || [];
+              return `
+                <div class="judge-pick">
+                  <div class="jp-dish"><b>${TEAM_NAME[t]} · ${x.name}</b><span>${esc(x.sub(t))}</span></div>
+                  <div class="jp-names">${members.map((o) => `<button class="${sel.includes(o.i) ? 'on' : ''}" onclick="A.toggleJudge('${id}', ${o.i})">${esc(o.e.name)}</button>`).join('')}</div>
+                  <span class="jp-count ${sel.length === 2 ? 'ok' : ''}">${sel.length}/2</span>
+                </div>`;
+            }).join('')}
+          </div>`;
+      }).join('')}
+      ${nav(ok, '開始評分 →')}`;
   }
 
-  // ---- Scoring ----
-  function scoringTabs(round, extraTabLabel) {
-    const both = state.submitted[round][0] && state.submitted[round][1];
-    const tab = ui.tab[round];
-    return `
-      <div class="tabs">
-        ${[0, 1].map((j) => `<button class="${tab === j ? 'on' : ''}" onclick="A.tab('${round}', ${j})">評審：${esc(state.judges[j])} ${state.submitted[round][j] ? '✓' : ''}</button>`).join('')}
-        <button class="${tab === 2 ? 'on' : ''}" ${both ? '' : 'disabled'} onclick="A.tab('${round}', 2)">${extraTabLabel}</button>
-      </div>`;
-  }
-
+  // ---- Scoring helpers ----
   function dishCard(round, j, id, title, sub) {
     const vals = getVals(round, j, id);
     return `
@@ -529,46 +538,49 @@
       </div>`;
   }
 
-  function judgePanel(round, j, dishesHtml) {
-    if (state.submitted[round][j]) {
-      return `
-        <div class="card locked">
-          <div class="icon">🔒</div>
-          <p>評審 <b>${esc(state.judges[j])}</b> 已送出評分（分數已隱藏）</p>
-          <button onclick="A.unsubmit('${round}', ${j})">解鎖修改</button>
-        </div>`;
-    }
-    return `
-      <div class="card">
-        <p class="muted small" style="margin-top:0">每項 0–10 分，依權重換算為 100 分制。送出後分數會隱藏，避免另一位評審看到。</p>
-        ${dishesHtml}
-        <div class="actions"><button class="gold" onclick="A.submit('${round}', ${j})">送出 ${esc(state.judges[j])} 的評分</button></div>
-      </div>`;
-  }
-
   // ---- Step 6: scoring + champion ----
   function pageFinal() {
-    const tab = ui.tab.r2;
+    const js = judgeList();
+    if (!js.length) return `<div class="result-banner" style="margin-top:0"><div class="big">還沒派出評審</div><p class="muted">請回上一步選評審</p></div>${nav(false)}`;
+    if (ui.tab.v !== 'res' && !js.includes(ui.tab.v)) ui.tab.v = js.find((j) => !state.submitted.v[j]) ?? 'res';
+    const tab = ui.tab.v;
+    const all = allSubmitted();
+    const tabs = `
+      <div class="tabs">
+        ${js.map((j) => `<button class="${tab === j ? 'on' : ''}" onclick="A.tabV(${j})">${pill(state.entries[j].team)} ${esc(nameOf(j))} ${state.submitted.v[j] ? '✓' : ''}</button>`).join('')}
+        <button class="${tab === 'res' ? 'on' : ''}" ${all ? '' : 'disabled'} onclick="A.tabV('res')">🏆 冠軍揭曉</button>
+      </div>`;
     let body;
-    if (tab < 2) {
-      const dishes = ['black', 'white'].map((t, k) => `
-        <h3 style="margin:${k ? '26px' : '0'} 0 10px">${pill(t)} ${TEAM_NAME[t]}的三道料理</h3>
-        <div class="grid-3">${DISHES.map((x) => dishCard('r2', tab, `${t}-${x.key}`, x.name, esc(x.sub(t)))).join('')}</div>`).join('');
-      body = judgePanel('r2', tab, dishes);
+    if (tab !== 'res') {
+      if (state.submitted.v[tab]) {
+        body = `
+          <div class="card locked">
+            <div class="icon">🔒</div>
+            <p>評審 <b>${esc(nameOf(tab))}</b> 已送出評分（分數已隱藏）</p>
+            <button onclick="A.unsubmitV(${tab})">解鎖修改</button>
+          </div>`;
+      } else {
+        const ds = dishesFor(tab);
+        body = `
+          <div class="card">
+            <p class="muted small" style="margin-top:0">評審 <b>${esc(nameOf(tab))}</b> 請為下列料理評分。每項 0–10 分，依權重換算為 100 分制；送出後分數會隱藏。</p>
+            <div class="grid-2">${ds.map((d) => dishCard('v', tab, d.id, `${TEAM_NAME[d.t]} · ${d.x.name}`, esc(d.x.sub(d.t)))).join('')}</div>
+            <div class="actions"><button class="gold" onclick="A.submitV(${tab})">送出 ${esc(nameOf(tab))} 的評分</button></div>
+          </div>`;
+      }
     } else if (!state.revealed) {
       body = `
         <div class="card curtain">
           <div class="q">?</div>
-          <p>兩位評審皆已完成評分</p>
+          <p>所有評審都完成評分了</p>
           <button class="gold big" onclick="A.revealChampion()">🏆 揭曉黑白大廚總冠軍</button>
         </div>`;
     } else {
       const r = finalResults();
       const w = r.winner;
       const rowsOf = (t) => r.rows.filter((x) => x.t === t).map((x) => `
-        <tr><td>${pill(t)} ${x.x.name}</td><td>${fmt(x.js[0])}</td><td>${fmt(x.js[1])}</td><td>${fmt(x.js[0] + x.js[1])}</td></tr>`).join('');
-      const totalRow = (t, sum) => `
-        <tr class="total-row"><td><b>${TEAM_NAME[t]}總分</b></td><td>${fmt(r.tot[t][0])}</td><td>${fmt(r.tot[t][1])}</td><td class="${w === t ? 'win' : ''}">${fmt(sum)}</td></tr>`;
+        <tr><td>${pill(t)} ${x.x.name}</td><td>${x.js.map((o) => `${esc(nameOf(o.j))} <b>${fmt(o.sc)}</b>`).join('<br>')}</td><td>${fmt(x.sum)}</td></tr>`).join('');
+      const totalRow = (t) => `<tr class="total-row"><td><b>${TEAM_NAME[t]}總分</b></td><td></td><td class="${w === t ? 'win' : ''}">${fmt(r.tot[t])}</td></tr>`;
       body = `
         <div class="champion ${w || 'tie'} reveal">
           <div class="trophy">🏆</div>
@@ -580,15 +592,45 @@
           <h3>最終評分</h3>
           <div style="overflow-x:auto">
           <table class="results">
-            <tr><th>料理</th><th>${esc(state.judges[0])}</th><th>${esc(state.judges[1])}</th><th>小計</th></tr>
-            ${rowsOf('black')}${totalRow('black', r.bt)}
-            ${rowsOf('white')}${totalRow('white', r.wt)}
+            <tr><th>料理</th><th>評審與分數</th><th>小計</th></tr>
+            ${rowsOf('black')}${totalRow('black')}
+            ${rowsOf('white')}${totalRow('white')}
           </table>
           </div>
-        </div>
-        <div class="actions center"><button onclick="A.newGame()">🔁 開新的一局</button></div>`;
+        </div>`;
     }
-    return `${scoringTabs('r2', '🏆 冠軍揭曉')}${body}${nav(false)}`;
+    return `${tabs}${body}${nav(state.revealed, '揭曉臥底 →')}`;
+  }
+
+  // ---- Step 7: spy reveal ----
+  function pageSpies() {
+    if (!state.spiesRevealed) {
+      return `
+        <div class="card curtain">
+          <div class="q">🕵️</div>
+          <p>兩隊都藏著一位臥底……他們是誰？</p>
+          <button class="gold big" onclick="A.revealSpies()">揭曉臥底</button>
+        </div>
+        ${nav(false)}`;
+    }
+    return `
+      <div class="grid-2">
+        ${['black', 'white'].map((t, k) => {
+          const i = state.spies[t];
+          const judged = dishesFor(i);
+          return `
+            <div class="team ${t} reveal judge-reveal" style="animation-delay:${k * 0.7}s">
+              <div class="label">${TEAM_EN[t]}<small>${TEAM_NAME[t]}的臥底</small></div>
+              <div class="jr-name">🕵️ ${esc(nameOf(i))}</div>
+              <div class="jr-note">偷偷選了主食材「${esc(state.ingredientFor[t] || '—')}」</div>
+              <div class="jr-note">${judged.length
+                ? judged.map((d) => `給${TEAM_NAME[d.t]}${d.x.name}打了 <b>${fmt(dishScore('v', i, d.id))}</b> 分`).join('<br>')
+                : '這次沒有被派去當評審'}</div>
+            </div>`;
+        }).join('')}
+      </div>
+      <div class="actions center"><button onclick="A.newGame()">🔁 開新的一局</button></div>
+      ${nav(false)}`;
   }
 
   // ---------------- timer engine ----------------
@@ -691,13 +733,22 @@
       ui.error = '';
       save(); render(); window.scrollTo(0, 0);
     },
-    pickIngredient(team, x) { state.ingredientFor[team] = x; save(); render(); },
+    setSpyIngredient(team, v) {
+      // no re-render while typing (keeps Chinese IME composition intact)
+      state.ingredientFor[team] = v; save();
+      const b = $('#rc-next');
+      if (b) { const ok = !!v.trim(); b.disabled = !ok; b.textContent = ok ? b.dataset.label : '先輸入主食材'; }
+    },
+    spyChip(team, x) {
+      const el = $('#spy-ing'); if (el) el.value = x;
+      A.setSpyIngredient(team, x);
+    },
     handOff() {
       state.revealIdx = null;
       if (state.entries.length >= TOTAL_PLAYERS) {
         state.black = state.entries.filter((e) => e.team === 'black').map((e) => e.name);
         state.white = state.entries.filter((e) => e.team === 'white').map((e) => e.name);
-        state.judges = ['black', 'white'].map((t) => state.entries.find((e) => e.team === t && e.role === 'judge').name);
+        ['black', 'white'].forEach((t) => { state.spies[t] = state.entries.findIndex((e) => e.team === t && e.role === 'spy'); });
         state.assigned = true;
       }
       save(); render(); window.scrollTo(0, 0);
@@ -705,7 +756,7 @@
     undoEntry() {
       const e = state.entries[state.entries.length - 1];
       if (!e || !confirm(`刪除「${e.name}」？（他的角色會留給下一位輸入的人）`)) return;
-      if (e.role === 'judge') state.ingredientFor[other(e.team)] = null;
+      if (e.role === 'spy') state.ingredientFor[e.team] = null;
       state.entries.pop();
       save(); render();
     },
@@ -738,7 +789,29 @@
       d.picks.push({ team: order[d.picks.length], p });
       save(); render();
     },
-    revealJudges() { state.judgesRevealed = true; save(); render(); confetti(); },
+    revealSpies() { state.spiesRevealed = true; save(); render(); confetti(); },
+    toggleJudge(id, i) {
+      const sel = (state.judging[id] || []).slice();
+      const at = sel.indexOf(i);
+      if (at >= 0) sel.splice(at, 1);
+      else { if (sel.length >= 2) sel.shift(); sel.push(i); }
+      state.judging[id] = sel;
+      save(); render();
+    },
+    tabV(j) { ui.tab.v = j; render(); },
+    submitV(j) {
+      if (!confirm(`確認送出評審「${nameOf(j)}」的評分？`)) return;
+      state.submitted.v[j] = true;
+      state.scores.v[j] = state.scores.v[j] || {};
+      ui.tab.v = judgeList().find((x) => !state.submitted.v[x]) ?? 'res';
+      save(); render(); window.scrollTo(0, 0);
+    },
+    unsubmitV(j) {
+      if (!confirm('解鎖後分數會顯示在畫面上，確定嗎？')) return;
+      state.submitted.v[j] = false;
+      state.revealed = false;
+      save(); render();
+    },
     timerToggle(key) {
       const t = state.timers[key];
       if (t.endAt) { t.remaining = timerRemaining(t); t.endAt = null; }
@@ -783,7 +856,6 @@
     },
     dismissFx(id) { state.used[id].dismissed = true; save(); render(); },
     toggleFs() { ui.fullscreen = !ui.fullscreen; render(); },
-    tab(round, j) { ui.tab[round] = j; render(); },
     score(round, j, id, k, v) {
       const vals = getVals(round, j, id);
       vals[k] = Number(v);
@@ -792,20 +864,6 @@
       save();
       $(`#o-${round}-${j}-${id}-${k}`).textContent = v;
       $(`#t-${round}-${j}-${id}`).textContent = fmt(dishScore(round, j, id));
-    },
-    submit(round, j) {
-      if (!confirm(`確認送出評審「${state.judges[j]}」的評分？`)) return;
-      state.submitted[round][j] = true;
-      // make sure defaults are stored
-      state.scores[round][j] = state.scores[round][j] || {};
-      ui.tab[round] = state.submitted[round][1 - j] ? 2 : 1 - j;
-      save(); render();
-    },
-    unsubmit(round, j) {
-      if (!confirm('解鎖後分數會顯示在畫面上，確定嗎？')) return;
-      state.submitted[round][j] = false;
-      if (round === 'r2') state.revealed = false;
-      save(); render();
     },
     revealChampion() {
       state.revealed = true;
@@ -816,13 +874,13 @@
     newGame() {
       if (!confirm('開新的一局？（保留設定，所有人重新輸入名字分隊）')) return;
       state = freshState(state.settings);
-      ui.tab = { r1: 0, r2: 0 };
+      ui.tab = { v: null };
       save(); render();
     },
     reset() {
       if (!confirm('確定要清除所有資料重新開始嗎？')) return;
       state = freshState(state.settings);
-      ui.tab = { r1: 0, r2: 0 };
+      ui.tab = { v: null };
       save(); render();
     },
   };
