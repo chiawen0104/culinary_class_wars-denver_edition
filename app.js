@@ -6,7 +6,7 @@
   const STEPS = [
     { title: '分隊與角色', desc: '8 人輪流輸入名字，偷看自己的隊伍與角色（你可能是臥底！）' },
     { title: '採購戰', desc: '兩隊一起採買兩道料理的食材，總花費較少的隊伍獲勝' },
-    { title: '採購戰抽卡', desc: '花費較少的隊伍抽 2 張特權卡，另一隊抽 1 張' },
+    { title: '採購戰抽卡', desc: '花費較少的隊伍抽 2 張技能卡，另一隊抽 1 張' },
     { title: '料理時間', desc: '不限時，每隊完成自由料理、指定料理各一道' },
     { title: '派出評審', desc: '每隊 4 人分兩組，2 人評對方自由料理、2 人評對方指定料理' },
     { title: '評分與冠軍揭曉', desc: '評審為對方料理打分，公布黑白大廚總冠軍' },
@@ -21,10 +21,12 @@
       { name: '擺盤', weight: 10, hint: '視覺美感、整潔度、呈現方式' },
     ],
     deck: [
-      { icon: '🎁', title: '神祕食材', desc: '對手的料理必須額外加入一樣評審事先準備的食材。', note: '必須於團體戰開始前使用。', duration: 0 },
-      { icon: '🥩', title: '食材搶奪權', desc: '要求對手提出 3 種可被搶走的非必要食材，從中選擇 1 種奪取。', note: '必須於團體戰開始前使用。', duration: 0 },
-      { icon: '🤐', title: '主廚禁言令', desc: '指定對手一位選手，禁止說話 5 分鐘，只能用手勢溝通。', note: '團體戰進行中使用。', duration: 5 },
-      { icon: '🧑‍🍳', title: '評審幫手', desc: '指定一位評審協助洗菜、切菜或備料 5 分鐘。', note: '評審不可調味、烹飪或代替選手決策。', duration: 5 },
+      { icon: '🥩', title: '食材搶奪', desc: '要求對手提出 3 種可被搶走的非必要食材，從中選擇 1 種奪取。', note: '', duration: 0 },
+      { icon: '🤐', title: '主廚惦惦', desc: '指定對手一位選手，禁止說話 5 分鐘，只能用手勢溝通。', note: '', duration: 5 },
+      { icon: '🔄', title: '將心比心', desc: '指定對手兩位選手交換手上的工作 5 分鐘，例如切菜的去炒、炒的去切。', note: '', duration: 5 },
+      { icon: '🎲', title: '強制加料', desc: '對手要從我方指定的 3 樣現有食材中挑 1 樣，必須加進他們其中一道料理裡。', note: '', duration: 0 },
+      { icon: '👅', title: '偷吃一口', desc: '可以去試吃對手正在煮的料理一口，順便偷看他們在煮什麼。', note: '', duration: 0 },
+      { icon: '🤝', title: '過來一下', desc: '向對手借一位選手幫忙 5 分鐘。對方派誰由他們決定，那個人可能剛好是臥底！', note: '', duration: 5 },
     ],
     r1Min: 50,
     r2Min: 40,
@@ -94,10 +96,23 @@
   state = Object.assign(freshState(), state);
   // migrate saved decks: replace the retired time-based cards with the new defaults
   (function migrateDeck() {
-    const swap = { '時間先鋒': 0, '時間凍結': 2 };
-    (state.settings.deck || []).forEach((c, i, deck) => {
-      if (c.title in swap) deck[i] = clone(DEFAULT_SETTINGS.deck[swap[c.title]]);
-    });
+    // saved decks from older versions (4 cards incl. retired ones) switch to the current 6-card deck
+    const retired = ['時間先鋒', '時間凍結', '神祕食材', '評審幫手'];
+    const deck = state.settings.deck || [];
+    if (!deck.length || deck.some((c) => retired.includes(c.title))) {
+      state.settings.deck = clone(DEFAULT_SETTINGS.deck);
+      const d = state.draws && state.draws.purchase;
+      if (d && (!d.picks || !d.picks.length)) delete state.draws.purchase;
+    }
+  })();
+  // renamed cards: update saved settings and any cards already drawn
+  (function migrateCardNames() {
+    const rename = { '食材搶奪權': '食材搶奪', '主廚禁言令': '主廚惦惦' };
+    const fix = (c) => { if (c && rename[c.title]) c.title = rename[c.title]; };
+    (state.settings.deck || []).forEach(fix);
+    const d = state.draws && state.draws.purchase;
+    if (d && d.cards) d.cards.forEach(fix);
+    Object.values(state.used || {}).forEach((u) => fix(u.card));
   })();
   // migrate saved settings to the current scoring hints (keeps custom hints)
   (function migrateHints() {
@@ -170,8 +185,8 @@
       <ol class="rules">
         <li><b>分隊與角色</b>：8 人輪流輸入名字，隨機分成黑隊、白隊各 4 人。<b>每隊都藏著一位臥底</b>，他偷偷決定自己隊伍「指定料理」的主食材。</li>
         <li><b>採購戰</b>：兩隊一起採買兩道料理需要的食材，以隊為單位，總花費較少的隊伍獲勝。</li>
-        <li><b>採購戰抽卡</b>：採購勝隊從四張特權卡中抽 <b>2 張</b>，另一隊抽 <b>1 張</b>。</li>
-        <li><b>料理時間</b>：不限時，每隊完成兩道料理：<b>自由料理</b>、<b>指定料理</b>（必須使用指定主食材），可隨時使用特權卡。</li>
+        <li><b>採購戰抽卡</b>：採購勝隊從 ${state.settings.deck.length} 張技能卡中選 <b>2 張</b>，另一隊再選 <b>1 張</b>，都選完才一起公布。</li>
+        <li><b>料理時間</b>：不限時，每隊完成兩道料理：<b>自由料理</b>、<b>指定料理</b>（必須使用指定主食材），可隨時使用技能卡。</li>
         <li><b>派出評審</b>：每隊 4 人分成兩組，<b>2 人評對方的自由料理、2 人評對方的指定料理</b>，不能重複。臥底要偷偷幫對方評高一點！</li>
         <li><b>評分與冠軍揭曉</b>：評審為對方料理打分，總分高的隊伍暫時成為冠軍。</li>
         <li><b>猜臥底</b>：輸的隊伍點選他們覺得是自己隊上臥底的人，<b>猜中就反殺成為總冠軍</b>！最後公布兩隊臥底。</li>
@@ -185,21 +200,21 @@
       <ul class="rules">
         <li>兩隊一起採買<b>兩道料理</b>需要的所有食材，以<b>隊</b>為單位。</li>
         <li>別忘了買「指定料理」的<b>主食材</b>！</li>
-        <li>總花費較少的隊伍獲勝，抽 <b>2 張</b>特權卡；另一隊抽 <b>1 張</b>。花費相同時擲硬幣決定。</li>
+        <li>總花費較少的隊伍獲勝，抽 <b>2 張</b>技能卡；另一隊抽 <b>1 張</b>。花費相同時擲硬幣決定。</li>
       </ul>`;
   }
 
   const STEP_RULES = [
     () => overviewHtml(),
     () => procureRulesHtml(),
-    () => `<ul class="rules"><li>採購勝隊先從四張蓋著的特權卡中翻開 <b>2 張</b>，另一隊再從剩下的卡中翻開 <b>1 張</b>。</li><li>最後剩下的一張不使用。</li><li>特權卡在料理時間使用。</li></ul><h3>四張特權卡</h3>${cardListHtml()}`,
+    () => `<ul class="rules"><li>採購勝隊先從 ${state.settings.deck.length} 張蓋著的技能卡中選 <b>2 張</b>，另一隊再從剩下的卡中選 <b>1 張</b>。</li><li>兩隊都選完才一起翻開公布，剩下的卡不使用。</li><li>技能卡在料理時間使用。</li></ul><h3>技能卡</h3>${cardListHtml()}`,
     () => `<ul class="rules">
         <li>每隊完成兩道料理：</li>
         <li><b>自由料理</b>：想煮什麼都可以。</li>
         <li><b>指定料理</b>：必須使用隊上臥底偷偷決定的主食材。</li>
         <li><b>不限時</b>，兩隊都煮完後進入下一步。</li>
-        <li>要使用特權卡時，在這一頁按該隊的「使用」，畫面會出現說明與效果倒數。</li>
-      </ul><h3>特權卡</h3>${cardListHtml()}`,
+        <li>要使用技能卡時，在這一頁按該隊的「使用」，畫面會出現說明與效果倒數。</li>
+      </ul><h3>技能卡</h3>${cardListHtml()}`,
     () => `<ul class="rules"><li>每隊討論後，派隊員去評<b>對方</b>的料理：<b>2 人評自由料理、2 人評指定料理</b>，4 個人剛好不重複。</li><li>點名字就能選；已經評另一道的人，點了會換過來。</li><li>臥底當評審，要偷偷幫對方評高一點！</li></ul>`,
     () => `<ul class="rules"><li>每位評審只評自己被派到的料理，送出後分數會隱藏。</li><li>所有評審都送出後才能揭曉冠軍。</li><li>每道料理依下列比例換算成 100 分，兩位評審的分數加總，兩道料理合計總分高的隊伍為總冠軍。</li></ul><h3>評分比例</h3>${critListHtml()}`,
     () => `<ul class="rules"><li>輸的隊伍討論後，點選他們覺得是<b>自己隊上臥底</b>的人。</li><li><b>猜中就反殺</b>，成為黑白大廚總冠軍；猜錯則原本的冠軍保住頭銜。</li><li>如果分數平手，兩隊都要猜：只有一隊猜中，那隊奪冠。</li><li>最後公布兩隊的臥底，以及他們選的主食材、打的分數。</li></ul>`,
@@ -221,7 +236,7 @@
       const cards = heldCards(t);
       return `
         <div class="use-col">
-          <div class="use-head">${pill(t)} 特權卡</div>
+          <div class="use-head">${pill(t)} 技能卡</div>
           ${cards.length ? cards.map((c) => {
             const u = state.used[c.id];
             return `
@@ -230,7 +245,7 @@
                 ${u ? `<button class="ghost small" onclick="A.undoCard('${c.id}')">已使用 · 復原</button>`
                     : `<button class="gold" onclick="A.useCard('${t}', '${c.id}')">使用</button>`}
               </div>`;
-          }).join('') : '<div class="muted small">沒有特權卡</div>'}
+          }).join('') : '<div class="muted small">沒有技能卡</div>'}
         </div>`;
     }).join('');
     return `<div class="card-use">${fx ? `<div class="effects">${fx}</div>` : ''}<div class="use-grid">${cols}</div></div>`;
@@ -383,7 +398,7 @@
             <div class="big">平手！</div>
             <p class="muted">兩隊花費相同，擲硬幣決定採購勝隊</p>
             ${state.purchaseWinner
-              ? `<div class="big reveal">${TEAM_NAME[state.purchaseWinner]} 🪙</div><p class="muted">抽 2 張特權卡；${TEAM_NAME[other(state.purchaseWinner)]}抽 1 張</p>`
+              ? `<div class="big reveal">${TEAM_NAME[state.purchaseWinner]} 🪙</div><p class="muted">抽 2 張技能卡；${TEAM_NAME[other(state.purchaseWinner)]}抽 1 張</p>`
               : `<div class="actions center"><button class="primary big" onclick="A.coinFlip()">🪙 擲硬幣</button></div>`}
           </div>`;
       } else {
@@ -392,7 +407,7 @@
           <div class="result-banner reveal">
             <div class="muted">採購戰勝隊</div>
             <div class="big">${TEAM_NAME[win]} 🛒</div>
-            <p class="muted">花費少 $${Math.abs(b - w).toLocaleString()}，抽 2 張特權卡；${TEAM_NAME[other(win)]}抽 1 張</p>
+            <p class="muted">花費少 $${Math.abs(b - w).toLocaleString()}，抽 2 張技能卡；${TEAM_NAME[other(win)]}抽 1 張</p>
           </div>`;
       }
     }
@@ -428,7 +443,7 @@
       <div class="result-banner" style="margin-top:0">
         <div class="muted">${TEAM_NAME[win]}抽 2 張 · ${TEAM_NAME[other(win)]}抽 1 張</div>
         <div class="big">${done ? '抽卡完成！' : `輪到 ${TEAM_NAME[turn]}`}</div>
-        <p class="muted">${done ? '全部公布！最後剩下的一張不使用' : `點一張卡（還剩 ${left} 張）· 兩隊都抽完才一起翻開`}</p>
+        <p class="muted">${done ? '全部公布！剩下的卡不使用' : `點一張卡（還剩 ${left} 張）· 兩隊都抽完才一起翻開`}</p>
       </div>
       <div class="deck">
         ${d.cards.map((c, p) => {
@@ -460,7 +475,7 @@
           const cards = heldCards(t);
           return `
             <div class="card" style="margin:0">
-              <h3>${pill(t)} 持有特權卡（${cards.length}）</h3>
+              <h3>${pill(t)} 持有技能卡（${cards.length}）</h3>
               ${cards.length ? cards.map((c) => `
                 <div class="held-card">
                   <div class="ic">${esc(c.icon || '🃏')}</div>
@@ -483,7 +498,7 @@
             <ol class="dish-list">${DISHES.map((x) => `<li><b>${x.name}</b><span>${esc(x.sub(t))}</span></li>`).join('')}</ol>
           </div>`).join('')}
       </div>
-      <div class="card" style="margin-top:16px"><h3>特權卡使用</h3>${cardUsePanel()}</div>
+      <div class="card" style="margin-top:16px"><h3>技能卡使用</h3>${cardUsePanel()}</div>
       ${nav(true, '兩隊都煮完了 →')}`;
   }
 
@@ -974,7 +989,7 @@
       </div>
       <button type="button" class="add-btn" id="add-crit">＋ 新增評分項目</button>
       <p class="hint">名稱留空即刪除該項目。權重會自動依比例換算成 100 分制。比賽不限時。</p>
-      <h3>四張特權卡</h3>
+      <h3>技能卡</h3>
       ${s.deck.map((c) => `
         <div class="set-card">
           <div class="set-row" style="grid-template-columns:60px 1fr;margin:0">
@@ -1014,7 +1029,7 @@
       r1Min: state.settings.r1Min,
       r2Min: state.settings.r2Min,
       criteria: criteria.length ? criteria : clone(DEFAULT_SETTINGS.criteria),
-      deck: titles.map((t, i) => ({ icon: icons[i], title: t || `特權卡 ${i + 1}`, desc: descs[i], note: notes[i], duration: Number(val('ddur')[i]) || 0 })),
+      deck: titles.map((t, i) => ({ icon: icons[i], title: t || `技能卡 ${i + 1}`, desc: descs[i], note: notes[i], duration: Number(val('ddur')[i]) || 0 })),
     };
     save(); render();
   });

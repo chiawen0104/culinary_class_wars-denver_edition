@@ -15,8 +15,8 @@ A simple Culinary Class Wars–style cooking battle, made for our Denver trip! O
 
 1. **Teams & Roles**: Players take turns entering their name and secretly see a full-screen card — black means Black Team, white means White Team — showing whether they're a 👩‍🍳 member or a 🕵️ **spy**. A spy secretly belongs to the other team, and types in the main ingredient for their own team's Assigned Dish (only they know they chose it).
 2. **Grocery Battle**: Both teams shop together for the ingredients of both dishes, by team. The team that spends less wins (a tie is settled by coin flip).
-3. **Card Draw**: The winning team picks 2 of the 4 privilege cards, then the other team picks 1. All cards are revealed together once both teams have picked; the last card is unused.
-4. **Cooking**: No time limit. Each team cooks two dishes: a **Free Dish** (anything goes) and an **Assigned Dish** (must use the main ingredient). Privilege cards can be used at any time.
+3. **Card Draw**: The winning team picks 2 of the 6 skill cards, then the other team picks 1. All cards are revealed together once both teams have picked; the rest are unused.
+4. **Cooking**: No time limit. Each team cooks two dishes: a **Free Dish** (anything goes) and an **Assigned Dish** (must use the main ingredient). Skill cards can be used at any time.
 5. **Choose Judges**: Each team splits its 4 members — **2 judge the other team's Free Dish, 2 judge its Assigned Dish**, no one judges twice. Spies should secretly score the other team high!
 6. **Scoring & Champion**: Each judge scores only their assigned dish; scores stay hidden until everyone has submitted. The higher total becomes the provisional champion.
 7. **Guess the Spy**: The losing team picks who they think is the spy on their own team. **Guess right and they steal the title**; guess wrong and they still lose. On a tie, both teams guess, and if only one is right, that team wins. Finally, both spies are revealed, along with their ingredient choice and the scores they gave.
@@ -30,14 +30,18 @@ A simple Culinary Class Wars–style cooking battle, made for our Denver trip! O
 | 3. Ingredient Utilization | 20% | Ingredient prep, cooking technique, sensible pairing |
 | 4. Presentation | 10% | Visual appeal, neatness, plating |
 
-## Privilege Cards
+## Skill Cards
 
-| Card | Effect | Rule |
-|---|---|---|
-| 🎁 Mystery Ingredient | The other team must add one extra ingredient prepared in advance by the judges | Must be used before the team battle starts |
-| 🥩 Ingredient Steal | The other team names 3 non-essential ingredients; take 1 of them | Must be used before the team battle starts |
-| 🤐 Mute Card | Pick one player on the other team: no talking for 5 minutes, hand signals only | Used during the team battle |
-| 🧑‍🍳 Judge Helper | A judge helps wash, chop or prep for 5 minutes | The judge may not season, cook or make decisions |
+| Card | Effect |
+|---|---|
+| 🥩 Ingredient Steal | The other team names 3 non-essential ingredients; take 1 of them |
+| 🤐 Mute Card | Pick one player on the other team: no talking for 5 minutes, hand signals only ⏱ |
+| 🔄 Walk in Their Shoes | Pick two players on the other team to swap what they're doing for 5 minutes (the chopper cooks, the cook chops) ⏱ |
+| 🎲 Forced Ingredient | Name 3 ingredients you have; the other team must pick 1 and add it to one of their dishes |
+| 👅 Sneak a Bite | Taste one bite of what the other team is cooking — and peek at what they're making |
+| 🤝 Come Here a Sec | Borrow one player from the other team for 5 minutes. They choose who to send — it might be the spy! ⏱ |
+
+⏱ = when the card is used, the site starts a 5-minute countdown.
 
 Criteria, weights and cards can be edited under "⚙ 設定" (Settings) in the top-right corner.
 
@@ -80,8 +84,8 @@ Then open http://localhost:8123.
 
 1. **分隊與角色**：每個人輪流輸入自己的名字，偷偷看自己的角色卡：黑底是黑隊、白底是白隊，並顯示你是「👩‍🍳 隊員」還是「🕵️ **臥底**」。臥底其實是對方的人，要自己輸入自己隊伍「指定料理」的主食材，只有他知道是自己選的。
 2. **採購戰**：兩隊一起採買兩道料理的食材，以隊為單位，總花費較少的隊伍獲勝（平手擲硬幣決定）。
-3. **採購戰抽卡**：採購勝隊從 4 張特權卡中選 2 張，另一隊再選 1 張。兩隊都選完才一起翻開公布，剩下的一張不使用。
-4. **料理時間**：不限時，每隊完成兩道料理：**自由料理**（想煮什麼都可以）和**指定料理**（必須使用指定主食材），可以隨時使用特權卡。
+3. **採購戰抽卡**：採購勝隊從 6 張技能卡中選 2 張，另一隊再選 1 張。兩隊都選完才一起翻開公布，剩下的卡不使用。
+4. **料理時間**：不限時，每隊完成兩道料理：**自由料理**（想煮什麼都可以）和**指定料理**（必須使用指定主食材），可以隨時使用技能卡。
 5. **派出評審**：每隊 4 人分成兩組，**2 人評對方的自由料理、2 人評對方的指定料理**，不能重複。臥底當評審，要偷偷幫對方評高一點！
 6. **評分與冠軍揭曉**：每位評審只評自己被派到的料理，送出後分數會隱藏，所有人都送出才揭曉。總分高的隊伍成為暫定冠軍。
 7. **猜臥底**：輸的隊伍從自己隊上選出他們覺得是臥底的人。**猜對就反超成為總冠軍**，猜錯就還是輸。平手時兩隊都要猜，只有一隊猜對就由那隊奪冠。最後公布兩隊的臥底、他選的主食材，以及他打的分數。
@@ -95,16 +99,20 @@ Then open http://localhost:8123.
 | 3. 食材運用 | 20% | 食材處理、烹飪技巧、搭配合理性 |
 | 4. 擺盤 | 10% | 視覺美感、整潔度、呈現方式 |
 
-## 特權卡
+## 技能卡
 
-| 卡片 | 效果 | 補充規則 |
-|---|---|---|
-| 🎁 神祕食材 | 對手的料理必須額外加入一樣評審事先準備的食材 | 必須於團體戰開始前使用 |
-| 🥩 食材搶奪權 | 要求對手提出 3 種可被搶走的非必要食材，從中選擇 1 種奪取 | 必須在團體戰開始前使用 |
-| 🤐 主廚禁言令 | 指定對手一位選手，禁止說話 5 分鐘，只能用手勢溝通 | 團體戰進行中使用 |
-| 🧑‍🍳 評審幫手 | 指定一位評審協助洗菜、切菜或備料 5 分鐘 | 評審不可調味、烹飪或代替選手決策 |
+| 卡片 | 效果 |
+|---|---|
+| 🥩 食材搶奪 | 要求對手提出 3 種可被搶走的非必要食材，從中選擇 1 種奪取 |
+| 🤐 主廚惦惦 | 指定對手一位選手，禁止說話 5 分鐘，只能用手勢溝通 ⏱ |
+| 🔄 將心比心 | 指定對手兩位選手交換手上的工作 5 分鐘，例如切菜的去炒、炒的去切 ⏱ |
+| 🎲 強制加料 | 對手要從我方指定的 3 樣現有食材中挑 1 樣，必須加進他們其中一道料理裡 |
+| 👅 偷吃一口 | 可以去試吃對手正在煮的料理一口，順便偷看他們在煮什麼 |
+| 🤝 過來一下 | 向對手借一位選手幫忙 5 分鐘。對方派誰由他們決定，那個人可能剛好是臥底！ ⏱ |
 
-評分項目、比例和特權卡內容，都可以在網頁右上角的「⚙ 設定」修改。
+⏱ = 使用時網站會自動跳出 5 分鐘倒數。
+
+評分項目、比例和技能卡內容，都可以在網頁右上角的「⚙ 設定」修改。
 
 ## 進度保存
 

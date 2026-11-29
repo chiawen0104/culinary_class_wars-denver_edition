@@ -238,7 +238,7 @@ ol.rules, ul.rules { margin: 0; padding-left: 1.4em; }
 .result-banner .big { font-family: var(--serif); font-size: 1.65rem; font-weight: 900; color: var(--ink); letter-spacing: .04em; }
 
 /* ---------- Draw cards ---------- */
-.deck { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; perspective: 1200px; margin-top: 16px; }
+.deck { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; perspective: 1200px; margin-top: 16px; }
 .pcard { min-height: 270px; position: relative; cursor: pointer; border: none; padding: 0; background: none; border-radius: 18px; box-shadow: none; }
 .pcard:hover:not(:disabled) { background: none; }
 .pcard .inner { position: absolute; inset: 0; transition: transform .7s cubic-bezier(.3, .7, .2, 1); transform-style: preserve-3d; }
