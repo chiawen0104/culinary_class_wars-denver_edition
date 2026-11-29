@@ -23,7 +23,7 @@
     deck: [
       { icon: '🥩', title: '食材搶奪', desc: '要求對手提出 3 種可被搶走的非必要食材，從中選擇 1 種奪取。', note: '', duration: 0 },
       { icon: '🤐', title: '主廚惦惦', desc: '指定對手一位選手，禁止說話 5 分鐘，只能用手勢溝通。', note: '', duration: 5 },
-      { icon: '🔄', title: '將心比心', desc: '指定對手兩位選手交換手上的工作 5 分鐘，例如切菜的去炒、炒的去切。', note: '', duration: 5 },
+      { icon: '🔄', title: '將心比心', desc: '指定我方與對手各一位選手，互換手上的工作 5 分鐘，例如我方切菜的去對方那邊炒、對方炒菜的來我方切。', note: '', duration: 5 },
       { icon: '🎲', title: '強制加料', desc: '對手要從我方指定的 3 樣現有食材中挑 1 樣，必須加進他們其中一道料理裡。', note: '', duration: 0 },
       { icon: '👅', title: '偷吃一口', desc: '可以去試吃對手正在煮的料理一口，順便偷看他們在煮什麼。', note: '', duration: 0 },
       { icon: '🤝', title: '過來一下', desc: '向對手借一位選手幫忙 5 分鐘。對方派誰由他們決定，那個人可能剛好是臥底！', note: '', duration: 5 },
@@ -113,6 +113,8 @@
     const d = state.draws && state.draws.purchase;
     if (d && d.cards) d.cards.forEach(fix);
     Object.values(state.used || {}).forEach((u) => fix(u.card));
+    // reworded card text
+    (state.settings.deck || []).forEach((c) => { if (c.desc === '指定對手兩位選手交換手上的工作 5 分鐘，例如切菜的去炒、炒的去切。') c.desc = '指定我方與對手各一位選手，互換手上的工作 5 分鐘，例如我方切菜的去對方那邊炒、對方炒菜的來我方切。'; });
   })();
   // migrate saved settings to the current scoring hints (keeps custom hints)
   (function migrateHints() {

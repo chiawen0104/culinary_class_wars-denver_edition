@@ -36,7 +36,7 @@ A simple Culinary Class Wars–style cooking battle, made for our Denver trip! O
 |---|---|
 | 🥩 Ingredient Steal | The other team names 3 non-essential ingredients; take 1 of them |
 | 🤐 Mute Card | Pick one player on the other team: no talking for 5 minutes, hand signals only ⏱ |
-| 🔄 Walk in Their Shoes | Pick two players on the other team to swap what they're doing for 5 minutes (the chopper cooks, the cook chops) ⏱ |
+| 🔄 Walk in Their Shoes | Pick one player from each team to swap jobs for 5 minutes — e.g. your chopper goes to cook at their station while their cook comes to chop at yours ⏱ |
 | 🎲 Forced Ingredient | Name 3 ingredients you have; the other team must pick 1 and add it to one of their dishes |
 | 👅 Sneak a Bite | Taste one bite of what the other team is cooking — and peek at what they're making |
 | 🤝 Come Here a Sec | Borrow one player from the other team for 5 minutes. They choose who to send — it might be the spy! ⏱ |
@@ -105,7 +105,7 @@ Then open http://localhost:8123.
 |---|---|
 | 🥩 食材搶奪 | 要求對手提出 3 種可被搶走的非必要食材，從中選擇 1 種奪取 |
 | 🤐 主廚惦惦 | 指定對手一位選手，禁止說話 5 分鐘，只能用手勢溝通 ⏱ |
-| 🔄 將心比心 | 指定對手兩位選手交換手上的工作 5 分鐘，例如切菜的去炒、炒的去切 ⏱ |
+| 🔄 將心比心 | 指定我方與對手各一位選手，互換手上的工作 5 分鐘，例如我方切菜的去對方那邊炒、對方炒菜的來我方切 ⏱ |
 | 🎲 強制加料 | 對手要從我方指定的 3 樣現有食材中挑 1 樣，必須加進他們其中一道料理裡 |
 | 👅 偷吃一口 | 可以去試吃對手正在煮的料理一口，順便偷看他們在煮什麼 |
 | 🤝 過來一下 | 向對手借一位選手幫忙 5 分鐘。對方派誰由他們決定，那個人可能剛好是臥底！ ⏱ |
