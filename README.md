@@ -6,7 +6,7 @@ A simple Culinary Class Wars–style cooking battle, made for our Denver trip! O
 
 🔗 https://chiawen0104.github.io/culinary_class_wars-denver_edition/
 
-小天使小主人抽籤：https://chiawen0104.github.io/culinary_class_wars-denver_edition/little-master.html
+Angel & Master: https://chiawen0104.github.io/culinary_class_wars-denver_edition/little-master.html
 
 
 ## How It Works
@@ -77,6 +77,8 @@ Then open http://localhost:8123.
 丹佛旅行限定的簡易黑白大廚料理對戰！只要一台電腦就能玩，不需要帳號、不需要伺服器。
 
 🔗 https://chiawen0104.github.io/culinary_class_wars-denver_edition/
+
+小天使小主人抽籤：https://chiawen0104.github.io/culinary_class_wars-denver_edition/little-master.html
 
 ## 比賽流程
 
