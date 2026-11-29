@@ -545,3 +545,23 @@ table.results td:first-child { text-align: left; }
   .judge-pick { grid-template-columns: 1fr auto; }
   .jp-names { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* ---------- Judge pick: already on the other dish ---------- */
+.jp-names button.taken { opacity: .4; text-decoration: line-through; }
+
+/* ---------- Guess the spy ---------- */
+.guess-box { margin-bottom: 16px; }
+.guess-names { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
+.guess-names button { padding: 14px 6px; font-family: var(--serif); font-weight: 900; font-size: 1.05rem; border-radius: 14px; }
+.team.black .guess-names button { background: transparent; color: var(--white); border-color: rgba(255, 255, 255, .35); }
+.team.black .guess-names button.on { background: var(--white); color: var(--ink); border-color: var(--white); }
+.team.white .guess-names button.on { background: var(--ink); color: var(--white); border-color: var(--ink); }
+.section-title { font-family: var(--serif); font-weight: 900; margin: 26px 0 12px; }
+.result-banner p { margin: 6px 0; }
+@media (max-width: 520px) { .guess-names { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---------- Draw: chosen but not yet revealed ---------- */
+.pcard .back .owner-tag { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); font-family: var(--sans); font-size: .8rem; letter-spacing: .05em; }
+.pcard.chosen:not(.flipped) .inner { transform: translateY(-8px); }
+.pcard.chosen.owner-black:not(.flipped) .back { outline: 4px solid var(--ink); }
+.pcard.chosen.owner-white:not(.flipped) .back { outline: 4px solid var(--ink); border-color: var(--white); box-shadow: 0 0 0 10px var(--bg), 0 0 0 12px var(--ink); }

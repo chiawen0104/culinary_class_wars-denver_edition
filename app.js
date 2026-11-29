@@ -8,9 +8,9 @@
     { title: '採購戰', desc: '兩隊一起採買兩道料理的食材，總花費較少的隊伍獲勝' },
     { title: '採購戰抽卡', desc: '花費較少的隊伍抽 2 張特權卡，另一隊抽 1 張' },
     { title: '料理時間', desc: '不限時，每隊完成自由料理、指定料理各一道' },
-    { title: '派出評審', desc: '每隊派 2 位隊員，去評對方的兩道料理' },
+    { title: '派出評審', desc: '每隊 4 人分兩組，2 人評對方自由料理、2 人評對方指定料理' },
     { title: '評分與冠軍揭曉', desc: '評審為對方料理打分，公布黑白大廚總冠軍' },
-    { title: '臥底揭曉', desc: '公布兩隊藏著的臥底是誰' },
+    { title: '猜臥底', desc: '輸的隊伍猜出自己隊上的臥底，猜中就反殺成為冠軍！' },
   ];
 
   const DEFAULT_SETTINGS = {
@@ -31,7 +31,6 @@
   };
 
   const TOTAL_PLAYERS = 8;
-  const INGREDIENTS = ['雞蛋', '豆腐', '馬鈴薯', '茄子', '蝦仁', '番茄'];
   const TEAM_NAME = { black: '黑隊', white: '白隊' };
   const DISHES = [
     { key: 'free', name: '自由料理', sub: () => '想煮什麼都可以' },
@@ -81,6 +80,7 @@
       submitted: { v: {} },     // v[entryIndex] = true once that judge submits
       revealed: false,
       spiesRevealed: false,
+      guess: { black: null, white: null },   // entry index each guessing team picked as their spy
       settings: settings ? clone(settings) : clone(DEFAULT_SETTINGS),
     };
   }
@@ -172,9 +172,9 @@
         <li><b>採購戰</b>：兩隊一起採買兩道料理需要的食材，以隊為單位，總花費較少的隊伍獲勝。</li>
         <li><b>採購戰抽卡</b>：採購勝隊從四張特權卡中抽 <b>2 張</b>，另一隊抽 <b>1 張</b>。</li>
         <li><b>料理時間</b>：不限時，每隊完成兩道料理：<b>自由料理</b>、<b>指定料理</b>（必須使用指定主食材），可隨時使用特權卡。</li>
-        <li><b>派出評審</b>：每隊討論後派 <b>2 位</b>隊員，去評<b>對方</b>的兩道料理。臥底如果被派去當評審，要偷偷幫對方評高一點！</li>
-        <li><b>評分與冠軍揭曉</b>：評審為對方料理打分，總分高的隊伍成為黑白大廚總冠軍！</li>
-        <li><b>臥底揭曉</b>：最後公布兩隊的臥底，看看他們有沒有放水。</li>
+        <li><b>派出評審</b>：每隊 4 人分成兩組，<b>2 人評對方的自由料理、2 人評對方的指定料理</b>，不能重複。臥底要偷偷幫對方評高一點！</li>
+        <li><b>評分與冠軍揭曉</b>：評審為對方料理打分，總分高的隊伍暫時成為冠軍。</li>
+        <li><b>猜臥底</b>：輸的隊伍點選他們覺得是自己隊上臥底的人，<b>猜中就反殺成為總冠軍</b>！最後公布兩隊臥底。</li>
       </ol>
       <p class="muted small">評分比例：${crit().map((c) => `${esc(c.name)} ${c.weight}%`).join('、')}</p>`;
   }
@@ -200,9 +200,9 @@
         <li><b>不限時</b>，兩隊都煮完後進入下一步。</li>
         <li>要使用特權卡時，在這一頁按該隊的「使用」，畫面會出現說明與效果倒數。</li>
       </ul><h3>特權卡</h3>${cardListHtml()}`,
-    () => `<ul class="rules"><li>每隊討論後，派 <b>2 位</b>隊員去評<b>對方</b>的料理。</li><li>自由料理和指定料理可以派不同的人，點名字就能選。</li><li>臥底如果被派去當評審，要偷偷幫對方評高一點！</li></ul>`,
+    () => `<ul class="rules"><li>每隊討論後，派隊員去評<b>對方</b>的料理：<b>2 人評自由料理、2 人評指定料理</b>，4 個人剛好不重複。</li><li>點名字就能選；已經評另一道的人，點了會換過來。</li><li>臥底當評審，要偷偷幫對方評高一點！</li></ul>`,
     () => `<ul class="rules"><li>每位評審只評自己被派到的料理，送出後分數會隱藏。</li><li>所有評審都送出後才能揭曉冠軍。</li><li>每道料理依下列比例換算成 100 分，兩位評審的分數加總，兩道料理合計總分高的隊伍為總冠軍。</li></ul><h3>評分比例</h3>${critListHtml()}`,
-    () => `<ul class="rules"><li>公布兩隊的臥底，以及他們選的主食材、打的分數。</li></ul>`,
+    () => `<ul class="rules"><li>輸的隊伍討論後，點選他們覺得是<b>自己隊上臥底</b>的人。</li><li><b>猜中就反殺</b>，成為黑白大廚總冠軍；猜錯則原本的冠軍保住頭銜。</li><li>如果分數平手，兩隊都要猜：只有一隊猜中，那隊奪冠。</li><li>最後公布兩隊的臥底，以及他們選的主食材、打的分數。</li></ul>`,
   ];
 
   function cardUsePanel() {
@@ -290,10 +290,9 @@
     const picker = isSpy ? `
       <div class="rc-pick">
         <div class="rc-pick-title">請輸入 <b>${TEAM_NAME[e.team]}</b>「指定料理」的主食材</div>
-        <input type="text" class="rc-input" id="spy-ing" value="${esc(cur)}" placeholder="例如：茄子" autocomplete="off" ${live ? '' : 'disabled'}
+        <input type="text" class="rc-input" id="spy-ing" value="${esc(cur)}" placeholder="輸入主食材" autocomplete="off" ${live ? '' : 'disabled'}
           oninput="A.setSpyIngredient('${e.team}', this.value)">
-        ${live ? `<div class="ing-chips">${INGREDIENTS.map((x) => `<button onclick="A.spyChip('${e.team}', '${x}')">${x}</button>`).join('')}</div>` : ''}
-        <div class="rc-pick-note">只有你知道這是你選的 🤫</div>
+        <div class="rc-pick-note">提示：雞蛋、豆腐、蝦仁、茄子……想挑什麼都可以<br>只有你知道這是你選的 🤫</div>
       </div>` : '';
     return `
       <div class="role-screen ${e.team}">
@@ -303,7 +302,7 @@
           <div class="rc-team-zh">${TEAM_NAME[e.team]}</div>
           <div class="rc-role ${isSpy ? 'judge' : ''}">${isSpy ? '🕵️ 臥底' : '👩‍🍳 隊員'}</div>
           <p class="rc-desc">${isSpy
-            ? `你潛伏在${TEAM_NAME[e.team]}，其實是<b>${TEAM_NAME[opp]}</b>的人！幫自己的隊伍挑一個難搞的主食材；如果被派去當評審，記得偷偷幫${TEAM_NAME[opp]}評高一點。最後會揭曉身分，千萬別被發現！`
+            ? `你潛伏在${TEAM_NAME[e.team]}，其實是<b>${TEAM_NAME[opp]}</b>的人！幫自己的隊伍挑一個主食材；當評審，記得偷偷幫${TEAM_NAME[opp]}評高一點。最後會揭曉身分，千萬別被發現！`
             : '和隊友一起合作料理，拿下冠軍！小心：你的隊上藏著一位臥底。'}</p>
           ${picker}
           ${live
@@ -429,16 +428,16 @@
       <div class="result-banner" style="margin-top:0">
         <div class="muted">${TEAM_NAME[win]}抽 2 張 · ${TEAM_NAME[other(win)]}抽 1 張</div>
         <div class="big">${done ? '抽卡完成！' : `輪到 ${TEAM_NAME[turn]}`}</div>
-        <p class="muted">${done ? '最後剩下的一張不使用' : `點一張卡翻開（還剩 ${left} 張）`}</p>
+        <p class="muted">${done ? '全部公布！最後剩下的一張不使用' : `點一張卡（還剩 ${left} 張）· 兩隊都抽完才一起翻開`}</p>
       </div>
       <div class="deck">
         ${d.cards.map((c, p) => {
           const by = ownerOf(p);
-          const flipped = !!by || done;
+          const flipped = done && !ui.flipPending;
           return `
-            <button class="pcard ${flipped ? 'flipped' : ''} ${by ? 'mine owner-' + by : done ? 'other' : ''}" ${flipped ? 'disabled' : ''} onclick="A.pick(${p})">
+            <button class="pcard ${flipped ? 'flipped' : ''} ${by ? 'mine chosen owner-' + by : done ? 'other' : ''}" ${by || done ? 'disabled' : ''} onclick="A.pick(${p})">
               <div class="inner">
-                <div class="face back">?</div>
+                <div class="face back">${by ? `<span class="pill ${by} owner-tag">${TEAM_NAME[by]}</span>` : ''}?</div>
                 <div class="face front">
                   ${by ? `<span class="pill ${by} owner-tag">${TEAM_NAME[by]}</span>` : ''}
                   ${c.icon ? `<div class="ic">${esc(c.icon)}</div>` : ''}
@@ -450,7 +449,7 @@
             </button>`;
         }).join('')}
       </div>
-      ${heldSummary()}
+      ${done ? heldSummary() : ''}
       ${nav(done)}`;
   }
 
@@ -496,7 +495,7 @@
         <h3>⚖️ 派出評審</h3>
         <ul class="rules">
           <li>每隊討論後，派 <b>2 位</b>隊員去評<b>對方</b>的料理。</li>
-          <li>點名字選評審，自由料理和指定料理可以派不同的人。</li>
+          <li>點名字選評審。每隊 4 人剛好分成兩組：<b>2 人評自由料理、2 人評指定料理</b>，同一個人不能評兩道。</li>
         </ul>
       </div>
       ${['black', 'white'].map((t) => {
@@ -508,10 +507,11 @@
             ${DISHES.map((x) => {
               const id = `${t}-${x.key}`;
               const sel = state.judging[id] || [];
+              const otherSel = DISHES.filter((y) => y.key !== x.key).flatMap((y) => state.judging[`${t}-${y.key}`] || []);
               return `
                 <div class="judge-pick">
                   <div class="jp-dish"><b>${TEAM_NAME[t]} · ${x.name}</b><span>${esc(x.sub(t))}</span></div>
-                  <div class="jp-names">${members.map((o) => `<button class="${sel.includes(o.i) ? 'on' : ''}" onclick="A.toggleJudge('${id}', ${o.i})">${esc(o.e.name)}</button>`).join('')}</div>
+                  <div class="jp-names">${members.map((o) => `<button class="${sel.includes(o.i) ? 'on' : otherSel.includes(o.i) ? 'taken' : ''}" onclick="A.toggleJudge('${id}', ${o.i})">${esc(o.e.name)}</button>`).join('')}</div>
                   <span class="jp-count ${sel.length === 2 ? 'ok' : ''}">${sel.length}/2</span>
                 </div>`;
             }).join('')}
@@ -584,12 +584,16 @@
       body = `
         <div class="champion ${w || 'tie'} reveal">
           <div class="trophy">🏆</div>
-          <div class="muted" style="color:inherit;opacity:.7">黑白大廚：丹佛版 總冠軍</div>
+          <div class="muted" style="color:inherit;opacity:.7">黑白大廚：丹佛版 暫定冠軍</div>
           <div class="title">${w ? `${TEAM_EN[w]} TEAM` : 'DRAW'}</div>
           <div class="members">${w ? esc(state[w].join('、')) : '黑白不分勝負！'}</div>
         </div>
+        <div class="result-banner">
+          <div class="big">還沒結束！</div>
+          <p class="muted">${w ? `${TEAM_NAME[other(w)]}可以猜臥底，猜中就反殺成為冠軍` : '平手！兩隊都要猜臥底，猜中的隊伍奪冠'}</p>
+        </div>
         <div class="card" style="margin-top:16px">
-          <h3>最終評分</h3>
+          <h3>評分結果</h3>
           <div style="overflow-x:auto">
           <table class="results">
             <tr><th>料理</th><th>評審與分數</th><th>小計</th></tr>
@@ -599,33 +603,77 @@
           </div>
         </div>`;
     }
-    return `${tabs}${body}${nav(state.revealed, '揭曉臥底 →')}`;
+    return `${tabs}${body}${nav(state.revealed, '猜臥底 →')}`;
   }
 
-  // ---- Step 7: spy reveal ----
+  // ---- Step 7: guess the spy (losing team can steal the win) ----
+  const guessTeams = () => { const w = finalResults().winner; return w ? [other(w)] : ['black', 'white']; };
+  function finalChampion() {
+    const w = finalResults().winner;
+    const right = (t) => state.guess[t] === state.spies[t];
+    if (w) return right(other(w)) ? { team: other(w), comeback: true } : { team: w, comeback: false };
+    const hits = ['black', 'white'].filter(right);
+    return hits.length === 1 ? { team: hits[0], comeback: true } : { team: null, comeback: false };
+  }
+
+  function championHtml(team, label) {
+    return `
+      <div class="champion ${team || 'tie'} reveal">
+        <div class="trophy">🏆</div>
+        <div class="muted" style="color:inherit;opacity:.7">${label}</div>
+        <div class="title">${team ? `${TEAM_EN[team]} TEAM` : 'DRAW'}</div>
+        <div class="members">${team ? esc(state[team].join('、')) : '黑白不分勝負！'}</div>
+      </div>`;
+  }
+
   function pageSpies() {
+    if (!state.revealed) return `<div class="result-banner" style="margin-top:0"><div class="big">還沒揭曉冠軍</div><p class="muted">請先完成上一步的評分</p></div>${nav(false)}`;
+    const teams = guessTeams();
     if (!state.spiesRevealed) {
+      const ready = teams.every((t) => state.guess[t] !== null && state.guess[t] !== undefined);
       return `
-        <div class="card curtain">
-          <div class="q">🕵️</div>
-          <p>兩隊都藏著一位臥底……他們是誰？</p>
-          <button class="gold big" onclick="A.revealSpies()">揭曉臥底</button>
+        <div class="card rule-card">
+          <h3>🕵️ 猜臥底，反殺的機會！</h3>
+          <ul class="rules">
+            <li>${teams.length === 1 ? `<b>${TEAM_NAME[teams[0]]}</b>輸了，但還有機會` : '<b>平手！</b>兩隊都要猜'}：點選你們覺得是<b>自己隊上臥底</b>的人。</li>
+            <li>猜中就反殺，成為黑白大廚總冠軍！小心，臥底也在你們之中，可能會誤導大家。</li>
+          </ul>
         </div>
+        ${teams.map((t) => `
+          <div class="team ${t} guess-box">
+            <div class="label">${TEAM_EN[t]}<small>${TEAM_NAME[t]}：誰是臥底？</small></div>
+            <div class="guess-names">
+              ${state.entries.map((e, i) => ({ e, i })).filter((o) => o.e.team === t).map((o) => `
+                <button class="${state.guess[t] === o.i ? 'on' : ''}" onclick="A.setGuess('${t}', ${o.i})">${esc(o.e.name)}</button>`).join('')}
+            </div>
+          </div>`).join('')}
+        <div class="actions center"><button class="gold big" ${ready ? '' : 'disabled'} onclick="A.revealSpies()">🕵️ 確定答案，揭曉臥底</button></div>
         ${nav(false)}`;
     }
+    const fc = finalChampion();
+    const verdict = teams.map((t) => {
+      const ok = state.guess[t] === state.spies[t];
+      return `<p><b>${TEAM_NAME[t]}</b>猜「${esc(nameOf(state.guess[t]))}」，${ok ? '<b>猜中了！</b>' : `猜錯了，臥底是「${esc(nameOf(state.spies[t]))}」`}</p>`;
+    }).join('');
     return `
+      <div class="result-banner reveal" style="margin-top:0">
+        <div class="big">${fc.comeback ? '🔥 反殺成功！' : fc.team ? '🛡️ 冠軍保住了！' : '🤝 平手'}</div>
+        ${verdict}
+      </div>
+      <div style="margin-top:16px">${championHtml(fc.team, '黑白大廚：丹佛版 總冠軍')}</div>
+      <h3 class="section-title">兩隊的臥底</h3>
       <div class="grid-2">
         ${['black', 'white'].map((t, k) => {
           const i = state.spies[t];
           const judged = dishesFor(i);
           return `
-            <div class="team ${t} reveal judge-reveal" style="animation-delay:${k * 0.7}s">
+            <div class="team ${t} reveal judge-reveal" style="animation-delay:${0.4 + k * 0.5}s">
               <div class="label">${TEAM_EN[t]}<small>${TEAM_NAME[t]}的臥底</small></div>
               <div class="jr-name">🕵️ ${esc(nameOf(i))}</div>
               <div class="jr-note">偷偷選了主食材「${esc(state.ingredientFor[t] || '—')}」</div>
               <div class="jr-note">${judged.length
                 ? judged.map((d) => `給${TEAM_NAME[d.t]}${d.x.name}打了 <b>${fmt(dishScore('v', i, d.id))}</b> 分`).join('<br>')
-                : '這次沒有被派去當評審'}</div>
+                : '這次沒有當評審'}</div>
             </div>`;
         }).join('')}
       </div>
@@ -739,10 +787,7 @@
       const b = $('#rc-next');
       if (b) { const ok = !!v.trim(); b.disabled = !ok; b.textContent = ok ? b.dataset.label : '先輸入主食材'; }
     },
-    spyChip(team, x) {
-      const el = $('#spy-ing'); if (el) el.value = x;
-      A.setSpyIngredient(team, x);
-    },
+
     handOff() {
       state.revealIdx = null;
       if (state.entries.length >= TOTAL_PLAYERS) {
@@ -787,14 +832,34 @@
       const order = drawOrder();
       if (!d || !d.picks || d.picks.length >= order.length || d.picks.some((x) => x.p === p)) return;
       d.picks.push({ team: order[d.picks.length], p });
+      const done = d.picks.length >= order.length;
+      if (done) ui.flipPending = true;   // render face-down first, then flip all cards together
       save(); render();
+      if (done) setTimeout(() => {
+        ui.flipPending = false;
+        document.querySelectorAll('.pcard').forEach((el) => el.classList.add('flipped'));
+        setTimeout(render, 800);
+      }, 350);
     },
-    revealSpies() { state.spiesRevealed = true; save(); render(); confetti(); },
+    setGuess(t, i) { state.guess[t] = i; save(); render(); },
+    revealSpies() {
+      if (!confirm('確定答案了嗎？')) return;
+      state.spiesRevealed = true; save(); render(); window.scrollTo(0, 0); confetti(); beep();
+    },
     toggleJudge(id, i) {
       const sel = (state.judging[id] || []).slice();
       const at = sel.indexOf(i);
       if (at >= 0) sel.splice(at, 1);
-      else { if (sel.length >= 2) sel.shift(); sel.push(i); }
+      else {
+        // one person judges only one dish: move them off the other dish of the same team
+        const [t] = id.split('-');
+        DISHES.forEach((x) => {
+          const oid = `${t}-${x.key}`;
+          if (oid !== id && state.judging[oid]) state.judging[oid] = state.judging[oid].filter((k) => k !== i);
+        });
+        if (sel.length >= 2) sel.shift();
+        sel.push(i);
+      }
       state.judging[id] = sel;
       save(); render();
     },
@@ -810,6 +875,7 @@
       if (!confirm('解鎖後分數會顯示在畫面上，確定嗎？')) return;
       state.submitted.v[j] = false;
       state.revealed = false;
+      state.spiesRevealed = false;
       save(); render();
     },
     timerToggle(key) {

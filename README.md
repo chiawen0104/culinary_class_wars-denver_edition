@@ -11,14 +11,15 @@ A simple Culinary Class Wars–style cooking battle, made for our Denver trip! O
 
 ## How It Works
 
-1. **Player Setup**: Enter names (at least 4; tap "＋" to add). The 2 judges can be chosen or drawn at random; everyone else is drawn into the Black Team and the White Team.
-2. **Grocery Battle**: The judges assign a main ingredient for each Round 1 match. Groceries for both rounds are bought together, by team. The team that spends less wins.
-3. **Grocery Card Draw**: The winning team flips 1 of the 4 privilege cards, to be used in the team battle.
-4. **Round 1: 1v1 Battle**: Players face off one-on-one, each cooking one 1–2 serving dish (main / appetizer / soup / dessert). No time limit.
-5. **Blind Tasting**: Dishes are labeled only "Dish N (Black/White)", with no player names. Each judge scores separately; scores stay hidden until both judges have submitted.
-6. **Round 1 Card Draw**: A 2:1 winner draws 1 card; a 3:0 winner draws 2. No draw on a tie.
-7. **Round 2: Team Battle**: Each team cooks a 4-serving main course (rice / noodles / meat). No time limit, and privilege cards can be used at any time.
-8. **Final Judging & Champion Reveal**: Both judges score, and the champion is crowned!
+8 players, split into a Black Team and a White Team of 4. **Each team hides one spy.**
+
+1. **Teams & Roles**: Players take turns entering their name and secretly see a full-screen card — black means Black Team, white means White Team — showing whether they're a 👩‍🍳 member or a 🕵️ **spy**. A spy secretly belongs to the other team, and types in the main ingredient for their own team's Assigned Dish (only they know they chose it).
+2. **Grocery Battle**: Both teams shop together for the ingredients of both dishes, by team. The team that spends less wins (a tie is settled by coin flip).
+3. **Card Draw**: The winning team picks 2 of the 4 privilege cards, then the other team picks 1. All cards are revealed together once both teams have picked; the last card is unused.
+4. **Cooking**: No time limit. Each team cooks two dishes: a **Free Dish** (anything goes) and an **Assigned Dish** (must use the main ingredient). Privilege cards can be used at any time.
+5. **Choose Judges**: Each team splits its 4 members — **2 judge the other team's Free Dish, 2 judge its Assigned Dish**, no one judges twice. Spies should secretly score the other team high!
+6. **Scoring & Champion**: Each judge scores only their assigned dish; scores stay hidden until everyone has submitted. The higher total becomes the provisional champion.
+7. **Guess the Spy**: The losing team picks who they think is the spy on their own team. **Guess right and they steal the title**; guess wrong and they still lose. On a tie, both teams guess, and if only one is right, that team wins. Finally, both spies are revealed, along with their ingredient choice and the scores they gave.
 
 ## Judging Criteria
 
@@ -75,14 +76,15 @@ Then open http://localhost:8123.
 
 ## 比賽流程
 
-1. **參賽者設定**：輸入姓名（至少 4 人，按「＋」新增）。2 位評審可以指定，也可以隨機抽籤；其餘參賽者抽籤分成黑隊、白隊。
-2. **採購戰**：評審指定第一輪個人戰每一場的主食材。兩輪的食材一起採買，以隊為單位，總花費較少的隊伍獲勝。
-3. **採購戰抽卡**：採購勝隊從 4 張特權卡中翻開 1 張，在團體戰使用。
-4. **第一輪：1 對 1 個人戰**：兩隊選手一對一 PK，每人煮一道 1–2 人份的菜／前菜／湯／甜點。不限時。
-5. **個人戰盲測評分**：料理只標示「料理 N（黑隊／白隊）」，不顯示選手姓名。兩位評審各自評分，送出後分數會隱藏，兩人都送出才揭曉。
-6. **個人戰抽卡**：2:1 勝隊抽 1 張、3:0 勝隊抽 2 張，平手不抽。
-7. **第二輪：團體戰**：全隊合作完成 4 人份主食（飯／麵／肉）。不限時，比賽中隨時可以按「使用」特權卡。
-8. **最終評分及冠軍揭曉**：兩位評審打分，公布黑白大廚總冠軍！
+8 個人，分成黑隊、白隊各 4 人，**每隊都藏著一位臥底**。
+
+1. **分隊與角色**：每個人輪流輸入自己的名字，偷偷看自己的角色卡：黑底是黑隊、白底是白隊，並顯示你是「👩‍🍳 隊員」還是「🕵️ **臥底**」。臥底其實是對方的人，要自己輸入自己隊伍「指定料理」的主食材，只有他知道是自己選的。
+2. **採購戰**：兩隊一起採買兩道料理的食材，以隊為單位，總花費較少的隊伍獲勝（平手擲硬幣決定）。
+3. **採購戰抽卡**：採購勝隊從 4 張特權卡中選 2 張，另一隊再選 1 張。兩隊都選完才一起翻開公布，剩下的一張不使用。
+4. **料理時間**：不限時，每隊完成兩道料理：**自由料理**（想煮什麼都可以）和**指定料理**（必須使用指定主食材），可以隨時使用特權卡。
+5. **派出評審**：每隊 4 人分成兩組，**2 人評對方的自由料理、2 人評對方的指定料理**，不能重複。臥底當評審，要偷偷幫對方評高一點！
+6. **評分與冠軍揭曉**：每位評審只評自己被派到的料理，送出後分數會隱藏，所有人都送出才揭曉。總分高的隊伍成為暫定冠軍。
+7. **猜臥底**：輸的隊伍從自己隊上選出他們覺得是臥底的人。**猜對就反超成為總冠軍**，猜錯就還是輸。平手時兩隊都要猜，只有一隊猜對就由那隊奪冠。最後公布兩隊的臥底、他選的主食材，以及他打的分數。
 
 ## 評審評分標準
 
@@ -91,7 +93,7 @@ Then open http://localhost:8123.
 | 1. 味道 | 50% | 風味、調味、口感與整體平衡 |
 | 2. 創意 | 20% | 原創性、料理巧思與特色 |
 | 3. 食材運用 | 20% | 食材處理、烹飪技巧、搭配合理性 |
-| 4. 擺盤 | 10 % | 視覺美感、整潔度、呈現方式 |
+| 4. 擺盤 | 10% | 視覺美感、整潔度、呈現方式 |
 
 ## 特權卡
 
