@@ -19,7 +19,7 @@ Angel & Master: https://chiawen0104.github.io/culinary_class_wars-denver_edition
 4. **Cooking**: No time limit. Each team cooks two dishes: a **Free Dish** (anything goes) and an **Assigned Dish** (must use the main ingredient). Skill cards can be used at any time.
 5. **Choose Judges**: Each team splits its 4 members — **2 judge the other team's Free Dish, 2 judge its Assigned Dish**, no one judges twice. Spies should secretly score the other team high!
 6. **Scoring & Champion**: Each judge scores only their assigned dish; scores stay hidden until everyone has submitted. The higher total becomes the provisional champion.
-7. **Guess the Spy**: The losing team picks who they think is the spy on their own team. **Guess right and they steal the title**; guess wrong and they still lose. On a tie, both teams guess, and if only one is right, that team wins. Finally, both spies are revealed, along with their ingredient choice and the scores they gave.
+7. **Guess the Spy**: Both teams each pick who they think is the spy on their own team. **Guess right and that spy's scores are removed** (no comeback steal); guess wrong and the scores still count. The champion is then decided by comparing each team's **average score**. Finally, both spies are revealed, along with their ingredient choice and the scores they gave.
 
 ## Judging Criteria
 
@@ -90,7 +90,7 @@ Then open http://localhost:8123.
 4. **料理時間**：不限時，每隊完成兩道料理：**自由料理**（想煮什麼都可以）和**指定料理**（必須使用指定主食材），可以隨時使用技能卡。
 5. **派出評審**：每隊 4 人分成兩組，**2 人評對方的自由料理、2 人評對方的指定料理**，不能重複。臥底當評審，要偷偷幫對方評高一點！
 6. **評分與冠軍揭曉**：每位評審只評自己被派到的料理，送出後分數會隱藏，所有人都送出才揭曉。總分高的隊伍成為暫定冠軍。
-7. **猜臥底**：輸的隊伍從自己隊上選出他們覺得是臥底的人。**猜對就反超成為總冠軍**，猜錯就還是輸。平手時兩隊都要猜，只有一隊猜對就由那隊奪冠。最後公布兩隊的臥底、他選的主食材，以及他打的分數。
+7. **猜臥底**：兩隊各自從自己隊上選出他們覺得是臥底的人。**猜對就把臥底打的分數移除**（不會反殺），猜錯分數照算。最後比兩隊的**平均分數**決定總冠軍。最後公布兩隊的臥底、他選的主食材，以及他打的分數。
 
 ## 評審評分標準
 

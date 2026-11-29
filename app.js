@@ -10,7 +10,7 @@
     { title: '料理時間', desc: '不限時，每隊完成自由料理、指定料理各一道' },
     { title: '派出評審', desc: '每隊 4 人分兩組，2 人評對方自由料理、2 人評對方指定料理' },
     { title: '評分與冠軍揭曉', desc: '評審為對方料理打分，公布黑白大廚總冠軍' },
-    { title: '猜臥底', desc: '輸的隊伍猜出自己隊上的臥底，猜中就反殺成為冠軍！' },
+    { title: '猜臥底', desc: '兩隊各猜自己隊上的臥底，猜中就移除臥底的評分，改比平均分數' },
   ];
 
   const DEFAULT_SETTINGS = {
@@ -150,18 +150,23 @@
     .map((x) => ({ t, x, id: `${t}-${x.key}` })));
   const allSubmitted = () => judgeList().length > 0 && judgeList().every((j) => state.submitted.v[j]);
 
-  function finalResults() {
+  // excluded: entry indexes of judges whose scores are dropped (a correctly guessed spy)
+  function finalResults(excluded = []) {
     const rows = [];
     const tot = { black: 0, white: 0 };
+    const cnt = { black: 0, white: 0 };
     ['black', 'white'].forEach((t) => DISHES.forEach((x) => {
       const id = `${t}-${x.key}`;
-      const js = (state.judging[id] || []).map((j) => ({ j, sc: dishScore('v', j, id) }));
-      const sum = js.reduce((a, b) => a + b.sc, 0);
+      const js = (state.judging[id] || []).map((j) => ({ j, sc: dishScore('v', j, id), out: excluded.includes(j) }));
+      const kept = js.filter((o) => !o.out);
+      const sum = kept.reduce((a, b) => a + b.sc, 0);
       tot[t] += sum;
+      cnt[t] += kept.length;
       rows.push({ t, x, id, js, sum });
     }));
-    const winner = Math.abs(tot.black - tot.white) < 1e-9 ? null : tot.black > tot.white ? 'black' : 'white';
-    return { rows, tot, winner };
+    const avg = { black: cnt.black ? tot.black / cnt.black : 0, white: cnt.white ? tot.white / cnt.white : 0 };
+    const winner = Math.abs(avg.black - avg.white) < 1e-9 ? null : avg.black > avg.white ? 'black' : 'white';
+    return { rows, tot, cnt, avg, winner };
   }
 
   // purchase-battle draw: winner (lower spend) picks 2, the other team picks 1, from one shared deck of 4
@@ -191,7 +196,7 @@
         <li><b>料理時間</b>：不限時，每隊完成兩道料理：<b>自由料理</b>、<b>指定料理</b>（必須使用指定主食材），可隨時使用技能卡。</li>
         <li><b>派出評審</b>：每隊 4 人分成兩組，<b>2 人評對方的自由料理、2 人評對方的指定料理</b>，不能重複。臥底要偷偷幫對方評高一點！</li>
         <li><b>評分與冠軍揭曉</b>：評審為對方料理打分，總分高的隊伍暫時成為冠軍。</li>
-        <li><b>猜臥底</b>：輸的隊伍點選他們覺得是自己隊上臥底的人，<b>猜中就反殺成為總冠軍</b>！最後公布兩隊臥底。</li>
+        <li><b>猜臥底</b>：兩隊各自點選他們覺得是自己隊上臥底的人，<b>猜中就把臥底打的分數移除</b>，再比兩隊的平均分數決定總冠軍。最後公布兩隊臥底。</li>
       </ol>
       <p class="muted small">評分比例：${crit().map((c) => `${esc(c.name)} ${c.weight}%`).join('、')}</p>`;
   }
@@ -219,7 +224,7 @@
       </ul><h3>技能卡</h3>${cardListHtml()}`,
     () => `<ul class="rules"><li>每隊討論後，派隊員去評<b>對方</b>的料理：<b>2 人評自由料理、2 人評指定料理</b>，4 個人剛好不重複。</li><li>點名字就能選；已經評另一道的人，點了會換過來。</li><li>臥底當評審，要偷偷幫對方評高一點！</li></ul>`,
     () => `<ul class="rules"><li>每位評審只評自己被派到的料理，送出後分數會隱藏。</li><li>所有評審都送出後才能揭曉冠軍。</li><li>每道料理依下列比例換算成 100 分，兩位評審的分數加總，兩道料理合計總分高的隊伍為總冠軍。</li></ul><h3>評分比例</h3>${critListHtml()}`,
-    () => `<ul class="rules"><li>輸的隊伍討論後，點選他們覺得是<b>自己隊上臥底</b>的人。</li><li><b>猜中就反殺</b>，成為黑白大廚總冠軍；猜錯則原本的冠軍保住頭銜。</li><li>如果分數平手，兩隊都要猜：只有一隊猜中，那隊奪冠。</li><li>最後公布兩隊的臥底，以及他們選的主食材、打的分數。</li></ul>`,
+    () => `<ul class="rules"><li>兩隊各自討論後，點選他們覺得是<b>自己隊上臥底</b>的人。</li><li><b>猜中就把臥底打的分數移除</b>（不會反殺）；猜錯則分數照算。</li><li>最後比兩隊的<b>平均分數</b>，較高者成為總冠軍。</li><li>最後公布兩隊的臥底，以及他們選的主食材、打的分數。</li></ul>`,
   ];
 
   function cardUsePanel() {
@@ -607,7 +612,7 @@
         </div>
         <div class="result-banner">
           <div class="big">還沒結束！</div>
-          <p class="muted">${w ? `${TEAM_NAME[other(w)]}可以猜臥底，猜中就反殺成為冠軍` : '平手！兩隊都要猜臥底，猜中的隊伍奪冠'}</p>
+          <p class="muted">兩隊都要猜自己的臥底，猜中就移除他打的分數，再比平均分數</p>
         </div>
         <div class="card" style="margin-top:16px">
           <h3>評分結果</h3>
@@ -623,14 +628,13 @@
     return `${tabs}${body}${nav(state.revealed, '猜臥底 →')}`;
   }
 
-  // ---- Step 7: guess the spy (losing team can steal the win) ----
-  const guessTeams = () => { const w = finalResults().winner; return w ? [other(w)] : ['black', 'white']; };
+  // ---- Step 7: guess the spy (a right guess removes that spy's scores; teams are then compared by average) ----
+  const guessTeams = () => ['black', 'white'];
+  const spyGuessedRight = (t) => state.guess[t] !== null && state.guess[t] !== undefined && state.guess[t] === state.spies[t];
   function finalChampion() {
-    const w = finalResults().winner;
-    const right = (t) => state.guess[t] === state.spies[t];
-    if (w) return right(other(w)) ? { team: other(w), comeback: true } : { team: w, comeback: false };
-    const hits = ['black', 'white'].filter(right);
-    return hits.length === 1 ? { team: hits[0], comeback: true } : { team: null, comeback: false };
+    const removed = ['black', 'white'].filter(spyGuessedRight).map((t) => state.spies[t]);
+    const r = finalResults(removed);
+    return { team: r.winner, removed, r };
   }
 
   function championHtml(team, label) {
@@ -650,10 +654,10 @@
       const ready = teams.every((t) => state.guess[t] !== null && state.guess[t] !== undefined);
       return `
         <div class="card rule-card">
-          <h3>🕵️ 猜臥底，反殺的機會！</h3>
+          <h3>🕵️ 猜臥底，移除臥底的分數！</h3>
           <ul class="rules">
             <li>${teams.length === 1 ? `<b>${TEAM_NAME[teams[0]]}</b>輸了，但還有機會` : '<b>平手！</b>兩隊都要猜'}：點選你們覺得是<b>自己隊上臥底</b>的人。</li>
-            <li>猜中就反殺，成為黑白大廚總冠軍！小心，臥底也在你們之中，可能會誤導大家。</li>
+            <li>猜中就把臥底打的分數移除，最後比兩隊的平均分數。猜錯則分數照算。小心，臥底也在你們之中，可能會誤導大家。</li>
           </ul>
         </div>
         ${teams.map((t) => `
@@ -670,12 +674,13 @@
     const fc = finalChampion();
     const verdict = teams.map((t) => {
       const ok = state.guess[t] === state.spies[t];
-      return `<p><b>${TEAM_NAME[t]}</b>猜「${esc(nameOf(state.guess[t]))}」，${ok ? '<b>猜中了！</b>' : `猜錯了，臥底是「${esc(nameOf(state.spies[t]))}」`}</p>`;
+      return `<p><b>${TEAM_NAME[t]}</b>猜「${esc(nameOf(state.guess[t]))}」，${ok ? '<b>猜中了！</b>臥底的分數已移除' : `猜錯了，臥底是「${esc(nameOf(state.spies[t]))}」，分數照算`}</p>`;
     }).join('');
     return `
       <div class="result-banner reveal" style="margin-top:0">
-        <div class="big">${fc.comeback ? '🔥 反殺成功！' : fc.team ? '🛡️ 冠軍保住了！' : '🤝 平手'}</div>
+        <div class="big">${fc.team ? '🏆 平均分數較高的隊伍獲勝' : '🤝 平手'}</div>
         ${verdict}
+        <p class="muted">${['black', 'white'].map((t) => `${TEAM_NAME[t]}平均 <b>${fmt(fc.r.avg[t])}</b>（${fc.r.cnt[t]} 筆分數）`).join('　')}</p>
       </div>
       <div style="margin-top:16px">${championHtml(fc.team, '黑白大廚：丹佛版 總冠軍')}</div>
       <h3 class="section-title">兩隊的臥底</h3>
