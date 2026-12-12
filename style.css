@@ -565,3 +565,10 @@ table.results td:first-child { text-align: left; }
 .pcard.chosen:not(.flipped) .inner { transform: translateY(-8px); }
 .pcard.chosen.owner-black:not(.flipped) .back { outline: 4px solid var(--ink); }
 .pcard.chosen.owner-white:not(.flipped) .back { outline: 4px solid var(--ink); border-color: var(--white); box-shadow: 0 0 0 10px var(--bg), 0 0 0 12px var(--ink); }
+
+/* player count picker */
+.count-pick { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid rgba(128,128,128,.25); }
+.count-pick label { display: block; font-size: .9rem; opacity: .8; }
+.count-row { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 8px; }
+.count-row b { font-size: 2rem; min-width: 2.5ch; text-align: center; }
+.count-row button { width: 44px; height: 44px; font-size: 1.4rem; padding: 0; }

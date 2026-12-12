@@ -11,13 +11,13 @@ Angel & Master: https://chiawen0104.github.io/culinary_class_wars-denver_edition
 
 ## How It Works
 
-8 players, split into a Black Team and a White Team of 4. **Each team hides one spy.**
+You choose the number of players (4–20, even; default 8), split into a Black Team and a White Team of equal size. **Each team hides one spy.**
 
 1. **Teams & Roles**: Players take turns entering their name and secretly see a full-screen card — black means Black Team, white means White Team — showing whether they're a 👩‍🍳 member or a 🕵️ **spy**. A spy secretly belongs to the other team, and types in the main ingredient for their own team's Assigned Dish (only they know they chose it).
 2. **Grocery Battle**: Both teams shop together for the ingredients of both dishes, by team. The team that spends less wins (a tie is settled by coin flip).
 3. **Card Draw**: The winning team picks 2 of the 6 skill cards, then the other team picks 1. All cards are revealed together once both teams have picked; the rest are unused.
 4. **Cooking**: No time limit. Each team cooks two dishes: a **Free Dish** (anything goes) and an **Assigned Dish** (must use the main ingredient). Skill cards can be used at any time.
-5. **Choose Judges**: Each team splits its 4 members — **2 judge the other team's Free Dish, 2 judge its Assigned Dish**, no one judges twice. Spies should secretly score the other team high!
+5. **Choose Judges**: Each team splits its members into two groups — **one judges the other team's Free Dish, the other judges its Assigned Dish**, no one judges twice (with an odd team size, the Free Dish gets the extra judge). Spies should secretly score the other team high!
 6. **Scoring & Champion**: Each judge scores only their assigned dish; scores stay hidden until everyone has submitted. The higher total becomes the provisional champion.
 7. **Guess the Spy**: Both teams each pick who they think is the spy on their own team. **Guess right and that spy's scores are removed** (no comeback steal); guess wrong and the scores still count. The champion is then decided by comparing each team's **average score**. Finally, both spies are revealed, along with their ingredient choice and the scores they gave.
 
@@ -82,13 +82,13 @@ Then open http://localhost:8123.
 
 ## 比賽流程
 
-8 個人，分成黑隊、白隊各 4 人，**每隊都藏著一位臥底**。
+總人數可以自己決定（4–20 人、偶數，預設 8 人），分成人數相同的黑隊、白隊，**每隊都藏著一位臥底**。
 
 1. **分隊與角色**：每個人輪流輸入自己的名字，偷偷看自己的角色卡：黑底是黑隊、白底是白隊，並顯示你是「👩‍🍳 隊員」還是「🕵️ **臥底**」。臥底其實是對方的人，要自己輸入自己隊伍「指定料理」的主食材，只有他知道是自己選的。
 2. **採購戰**：兩隊一起採買兩道料理的食材，以隊為單位，總花費較少的隊伍獲勝（平手擲硬幣決定）。
 3. **採購戰抽卡**：採購勝隊從 6 張技能卡中選 2 張，另一隊再選 1 張。兩隊都選完才一起翻開公布，剩下的卡不使用。
 4. **料理時間**：不限時，每隊完成兩道料理：**自由料理**（想煮什麼都可以）和**指定料理**（必須使用指定主食材），可以隨時使用技能卡。
-5. **派出評審**：每隊 4 人分成兩組，**2 人評對方的自由料理、2 人評對方的指定料理**，不能重複。臥底當評審，要偷偷幫對方評高一點！
+5. **派出評審**：每隊隊員平分成兩組，**一組評對方的自由料理、一組評對方的指定料理**，不能重複（單數人數時自由料理多一位評審）。臥底當評審，要偷偷幫對方評高一點！
 6. **評分與冠軍揭曉**：每位評審只評自己被派到的料理，送出後分數會隱藏，所有人都送出才揭曉。總分高的隊伍成為暫定冠軍。
 7. **猜臥底**：兩隊各自從自己隊上選出他們覺得是臥底的人。**猜對就把臥底打的分數移除**（不會反殺），猜錯分數照算。最後比兩隊的**平均分數**決定總冠軍。最後公布兩隊的臥底、他選的主食材，以及他打的分數。
 
