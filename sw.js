@@ -1,7 +1,7 @@
 // Offline cache: lets the page open again even without network / server.
 // Game progress itself lives in localStorage (see app.js), not here.
-const CACHE = 'ccw-denver-cache-v19';
-const CORE = ['./', './index.html', './style.css?v=22', './app.js?v=22'];
+const CACHE = 'ccw-denver-cache-v20';
+const CORE = ['./', './index.html', './style.css?v=23', './app.js?v=23'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));

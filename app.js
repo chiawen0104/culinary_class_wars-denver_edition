@@ -32,10 +32,14 @@
     r2Min: 40,
   };
 
-  const DEFAULT_PLAYERS = 8, MIN_PLAYERS = 4, MAX_PLAYERS = 20;   // total players, always even (two equal teams)
-  const TEAM_SIZE = () => state.total / 2;
+  const DEFAULT_PLAYERS = 8, MIN_PLAYERS = 4, MAX_PLAYERS = 20;   // total players (odd is fine: one team gets one more player)
+  // team size once roles are dealt (counted from the slots); before that, the larger team is only a guess
+  const teamSize = (t) => (state.roleSlots && state.roleSlots.length === state.total
+    ? state.roleSlots.filter((x) => x.team === t).length
+    : (t === 'black' ? Math.ceil(state.total / 2) : Math.floor(state.total / 2)));
   // judges needed per dish: a team's members are split between the two dishes (free gets the extra one if odd)
-  const judgesNeeded = (key) => (key === 'free' ? Math.ceil(TEAM_SIZE() / 2) : Math.floor(TEAM_SIZE() / 2));
+  // dishId like 'black-free': the other team's members judge it
+  const judgesNeeded = (id) => { const [t, key] = id.split('-'); const n = teamSize(other(t)); return key === 'free' ? Math.ceil(n / 2) : Math.floor(n / 2); };
   const TEAM_NAME = { black: '黑隊', white: '白隊' };
   const DISHES = [
     { key: 'free', name: '自由料理', sub: () => '想煮什麼都可以' },
@@ -194,7 +198,7 @@
     return `
       <h3>📖 比賽規則</h3>
       <ol class="rules">
-        <li><b>分隊與角色</b>：可自訂總人數（偶數），輪流輸入名字，隨機分成人數相同的黑隊、白隊。<b>每隊都藏著一位臥底</b>，他偷偷決定自己隊伍「指定料理」的主食材。</li>
+        <li><b>分隊與角色</b>：可自訂總人數，輪流輸入名字，隨機分成黑隊、白隊（人數單數時其中一隊多一人）。<b>每隊都藏著一位臥底</b>，他偷偷決定自己隊伍「指定料理」的主食材。</li>
         <li><b>採購戰</b>：兩隊一起採買兩道料理需要的食材，以隊為單位，總花費較少的隊伍獲勝。</li>
         <li><b>採購戰抽卡</b>：採購勝隊從 ${state.settings.deck.length} 張技能卡中選 <b>2 張</b>，另一隊再選 <b>1 張</b>，都選完才一起公布。</li>
         <li><b>料理時間</b>：不限時，每隊完成兩道料理：<b>自由料理</b>、<b>指定料理</b>（必須使用指定主食材），可隨時使用技能卡。</li>
@@ -296,9 +300,11 @@
   function ensureSlots() {
     if (!state.roleSlots || state.roleSlots.length !== state.total) {
       const slots = [];
+      const bigger = Math.random() < 0.5 ? 'black' : 'white';   // with an odd total, one team gets the extra player
       ['black', 'white'].forEach((team) => {
+        const size = Math.floor(state.total / 2) + (state.total % 2 && team === bigger ? 1 : 0);
         slots.push({ team, role: 'spy' });
-        for (let k = 1; k < TEAM_SIZE(); k++) slots.push({ team, role: 'member' });
+        for (let k = 1; k < size; k++) slots.push({ team, role: 'member' });
       });
       state.roleSlots = shuffle(slots);
       save();
@@ -350,11 +356,11 @@
             <span class="dots">${Array.from({ length: state.total }, (_, k) => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</span></div>
           ${n === 0 ? `
             <div class="count-pick">
-              <label>總人數（分成兩隊，每隊各 ${TEAM_SIZE()} 人）</label>
+              <label>總人數（隨機分成黑、白兩隊${state.total % 2 ? '，其中一隊多 1 人' : `，每隊 ${state.total / 2} 人`}）</label>
               <div class="count-row">
-                <button onclick="A.setTotal(${state.total - 2})" ${state.total <= MIN_PLAYERS ? 'disabled' : ''}>−</button>
+                <button onclick="A.setTotal(${state.total - 1})" ${state.total <= MIN_PLAYERS ? 'disabled' : ''}>−</button>
                 <b>${state.total}</b>
-                <button onclick="A.setTotal(${state.total + 2})" ${state.total >= MAX_PLAYERS ? 'disabled' : ''}>＋</button>
+                <button onclick="A.setTotal(${state.total + 1})" ${state.total >= MAX_PLAYERS ? 'disabled' : ''}>＋</button>
               </div>
             </div>` : ''}
           <h3>請輸入你的名字</h3>
@@ -524,13 +530,13 @@
 
   // ---- Step 5: each team sends 2 judges for each of the other team's dishes ----
   function pageJudges() {
-    const ok = ['black', 'white'].every((t) => DISHES.every((x) => (state.judging[`${t}-${x.key}`] || []).length === judgesNeeded(x.key)));
+    const ok = ['black', 'white'].every((t) => DISHES.every((x) => (state.judging[`${t}-${x.key}`] || []).length === judgesNeeded(`${t}-${x.key}`)));
     return `
       <div class="card rule-card">
         <h3>⚖️ 派出評審</h3>
         <ul class="rules">
           <li>每隊討論後，派隊員去評<b>對方</b>的料理。</li>
-          <li>點名字選評審。每隊 ${TEAM_SIZE()} 人剛好分成兩組：<b>${judgesNeeded('free')} 人評自由料理、${judgesNeeded('assigned')} 人評指定料理</b>，同一個人不能評兩道。</li>
+          <li>點名字選評審。每隊隊員剛好分成兩組，各評一道，同一個人不能評兩道（畫面上會顯示每道需要幾位評審；隊員是單數時，自由料理多一位）。</li>
         </ul>
       </div>
       ${['black', 'white'].map((t) => {
@@ -547,7 +553,7 @@
                 <div class="judge-pick">
                   <div class="jp-dish"><b>${TEAM_NAME[t]} · ${x.name}</b><span>${esc(x.sub(t))}</span></div>
                   <div class="jp-names">${members.map((o) => `<button class="${sel.includes(o.i) ? 'on' : otherSel.includes(o.i) ? 'taken' : ''}" onclick="A.toggleJudge('${id}', ${o.i})">${esc(o.e.name)}</button>`).join('')}</div>
-                  <span class="jp-count ${sel.length === judgesNeeded(x.key) ? 'ok' : ''}">${sel.length}/${judgesNeeded(x.key)}</span>
+                  <span class="jp-count ${sel.length === judgesNeeded(id) ? 'ok' : ''}">${sel.length}/${judgesNeeded(id)}</span>
                 </div>`;
             }).join('')}
           </div>`;
@@ -807,7 +813,6 @@
     setTotal(v) {
       v = Math.round(Number(v));
       if (!Number.isFinite(v) || state.entries.length) return;
-      if (v % 2) v += 1;
       state.total = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, v));
       state.roleSlots = null;
       save(); render();
@@ -900,8 +905,7 @@
           const oid = `${t}-${x.key}`;
           if (oid !== id && state.judging[oid]) state.judging[oid] = state.judging[oid].filter((k) => k !== i);
         });
-        const key = id.split('-')[1];
-        while (sel.length >= judgesNeeded(key)) sel.shift();
+        while (sel.length >= judgesNeeded(id)) sel.shift();
         sel.push(i);
       }
       state.judging[id] = sel;

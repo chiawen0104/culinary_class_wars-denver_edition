@@ -11,7 +11,7 @@ Angel & Master: https://chiawen0104.github.io/culinary_class_wars-denver_edition
 
 ## How It Works
 
-You choose the number of players (4–20, even; default 8), split into a Black Team and a White Team of equal size. **Each team hides one spy.**
+You choose the number of players (4–20; default 8), split into a Black Team and a White Team (with an odd total, one team gets one extra player). **Each team hides one spy.**
 
 1. **Teams & Roles**: Players take turns entering their name and secretly see a full-screen card — black means Black Team, white means White Team — showing whether they're a 👩‍🍳 member or a 🕵️ **spy**. A spy secretly belongs to the other team, and types in the main ingredient for their own team's Assigned Dish (only they know they chose it).
 2. **Grocery Battle**: Both teams shop together for the ingredients of both dishes, by team. The team that spends less wins (a tie is settled by coin flip).
@@ -82,7 +82,7 @@ Then open http://localhost:8123.
 
 ## 比賽流程
 
-總人數可以自己決定（4–20 人、偶數，預設 8 人），分成人數相同的黑隊、白隊，**每隊都藏著一位臥底**。
+總人數可以自己決定（4–20 人，預設 8 人，單數也可以，單數時隨機一隊多 1 人），分成黑隊、白隊，**每隊都藏著一位臥底**。
 
 1. **分隊與角色**：每個人輪流輸入自己的名字，偷偷看自己的角色卡：黑底是黑隊、白底是白隊，並顯示你是「👩‍🍳 隊員」還是「🕵️ **臥底**」。臥底其實是對方的人，要自己輸入自己隊伍「指定料理」的主食材，只有他知道是自己選的。
 2. **採購戰**：兩隊一起採買兩道料理的食材，以隊為單位，總花費較少的隊伍獲勝（平手擲硬幣決定）。
